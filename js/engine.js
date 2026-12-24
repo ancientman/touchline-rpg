@@ -1515,9 +1515,9 @@ window.Meadowline = window.Meadowline || {};
     // Build league-wide player performance pool across all 6 clubs
     var pool = [];
 
-    // 1. User club players (grounded in real tracked season/career stats)
+    // 1. User club players (grounded in current season stats so S2+ awards don't double-count S1)
     roster.forEach(function (p) {
-      var c = p.career || {};
+      var c = p.seasonStats || p.career || {};
       var apps = c.apps || 0;
       var mins = c.minutes || 0;
       pool.push({

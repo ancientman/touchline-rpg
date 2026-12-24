@@ -18,44 +18,44 @@
 
 :root,
 [data-theme="dark"] {
-  /* Soothing Twilight Botanical Dark-Mode Palette (Default) */
-  --cream-bg: #0f1412;
-  --cream-card: #161e1b;
-  --cream-inset: #1c2622;
-  --cream-line: #27352f;
+  /* Tactile Dark Botanical Emerald & Brushed-Gold Sports Manager RPG Palette */
+  --cream-bg: #0f1d18;
+  --cream-card: #1b2e27;
+  --cream-inset: #13221c;
+  --cream-line: rgba(201, 164, 76, 0.34);
 
-  --sage-50: #1b2822;
-  --sage-200: #2e463a;
-  --sage-500: #6e9a7c;
-  --sage-600: #4f7b5e;
-  --sage-700: #a6cdb2;
+  --sage-50: #1b382c;
+  --sage-200: #2e6f53;
+  --sage-500: #3d9a72;
+  --sage-600: #2e6f53;
+  --sage-700: #9ce2be;
 
-  --slate-900: #e6ece8;
-  --slate-700: #b8c7bf;
-  --slate-500: #80938a;
-  --slate-300: #53665d;
+  --slate-900: #f4f1e8;
+  --slate-700: #c7d6ce;
+  --slate-500: #8ea69a;
+  --slate-300: #556f63;
 
-  --home-color: #6ba3be;
-  --home-soft: #1a2d36;
-  --away-color: #d4846a;
-  --away-soft: #31211c;
+  --home-color: #5cb3ce;
+  --home-soft: #132d37;
+  --away-color: #e08568;
+  --away-soft: #36201a;
 
-  --ochre: #d8ac5e;
-  --ochre-soft: #2e2618;
-  --terracotta: #d4846a;
-  --terracotta-soft: #331f1b;
+  --ochre: #c9a44c;
+  --ochre-soft: #312714;
+  --terracotta: #e08568;
+  --terracotta-soft: #3b201c;
 
-  --pitch-a: #192620;
-  --pitch-b: #1c2b24;
-  --pitch-line: rgba(216, 226, 220, 0.20);
-  --btn-primary-text: #f2efe9;
-  --token-text: #0f1412;
+  --pitch-a: #152b22;
+  --pitch-b: #193228;
+  --pitch-line: rgba(236, 230, 214, 0.22);
+  --btn-primary-text: #fff9eb;
+  --token-text: #0f1d18;
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-md: 13px;
   --radius-lg: 16px;
-  --shadow-soft: 0 2px 14px rgba(0, 0, 0, 0.28);
-  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.38);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
 
   --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: "Georgia", "Cambria", serif;
@@ -63,23 +63,24 @@
 }
 
 [data-theme="light"] {
-  --cream-bg: #f3efe6;
-  --cream-card: #faf7f1;
-  --cream-inset: #ece6da;
-  --cream-line: #ddd5c5;
+  /* Warm Illustrated Parchment & Forest-Gold Light Theme */
+  --cream-bg: #efe7d6;
+  --cream-card: #faf5e9;
+  --cream-inset: #e8dec8;
+  --cream-line: #d4c4a6;
 
-  --sage-50: #eef2ec;
-  --sage-200: #c7d4c4;
-  --sage-500: #6f8970;
-  --sage-600: #59725a;
-  --sage-700: #435944;
+  --sage-50: #e8f0e7;
+  --sage-200: #bdd1be;
+  --sage-500: #3e7a5c;
+  --sage-600: #2f6349;
+  --sage-700: #244d39;
 
-  --slate-900: #2a3437;
-  --slate-700: #425256;
-  --slate-500: #68787c;
-  --slate-300: #a5b2b5;
+  --slate-900: #1e2a26;
+  --slate-700: #3c4d47;
+  --slate-500: #667770;
+  --slate-300: #9daaa3;
 
-  --home-color: #3c5966;
+  --home-color: #2f5c73;
   --home-soft: #e2ecef;
   --away-color: #b46a55;
   --away-soft: #f5e6e0;
@@ -135,18 +136,54 @@ body {
   padding: 16px 20px 36px;
 }
 
-/* Topbar */
+/* Topbar: Editorial Botanical Sports-RPG Header */
 .topbar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 18px 11px;
+  margin-bottom: 18px;
+  background: linear-gradient(180deg, var(--cream-card) 0%, var(--cream-inset) 100%);
+  border: 1px solid var(--cream-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.topbar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, #6DA888 0%, #D6A449 50%, #6BA3BE 100%);
+  opacity: 0.85;
+}
+
+.topbar-row-primary,
+.topbar-row-secondary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 18px;
-  margin-bottom: 18px;
-  background: var(--cream-card);
-  border: 1px solid var(--cream-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topbar-row-secondary {
+  padding-top: 9px;
+  border-top: 1px solid var(--cream-line);
+}
+
+.topbar-primary-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -155,64 +192,117 @@ body {
   gap: 12px;
 }
 
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #8ba68c, var(--sage-600));
-  border: 2px solid var(--cream-bg);
-  box-shadow: 0 0 0 1px var(--sage-500);
-}
-
-.brand-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.brand-sub {
-  display: block;
-  font-size: 12px;
-  color: var(--slate-500);
-}
-
-.phase-pills {
+.brand-emblem {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   display: flex;
-  gap: 6px;
-  background: var(--cream-inset);
-  padding: 4px;
-  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
-.phase-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--slate-500);
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
-.phase-pill.active {
-  background: var(--cream-card);
-  color: var(--slate-900);
-  box-shadow: 0 1px 4px rgba(42, 52, 55, 0.08);
-}
-
-.topbar-actions {
+.brand-wordmark-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
+.brand-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.08;
+  color: var(--slate-900);
+}
+
+.brand-rpg-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(214, 164, 73, 0.16);
+  color: var(--ochre);
+  border: 1px solid rgba(214, 164, 73, 0.52);
+  line-height: 1.3;
+}
+
+.brand-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-crest-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--slate-500);
+}
+
+.phase-pills {
+  display: flex;
+  gap: 4px;
+  background: var(--cream-bg);
+  border: 1px solid var(--cream-line);
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.phase-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--slate-500);
+  white-space: nowrap;
+}
+
+.phase-pill.active {
+  background: var(--cream-card);
+  color: var(--sage-700);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .record-badge {
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--slate-700);
-  background: var(--cream-inset);
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sage-700);
+  background: var(--sage-50);
+  border: 1px solid var(--cream-line);
+  padding: 6px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 /* Screens */
@@ -2332,21 +2422,53 @@ input[type="range"]::-webkit-slider-thumb {
   }
 
   .topbar {
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 12px 12px 10px;
+    gap: 9px;
     margin-bottom: 12px;
+  }
+
+  .topbar-row-primary,
+  .topbar-row-secondary {
+    gap: 8px;
+  }
+
+  .topbar-primary-right {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: space-between;
+  }
+
+  .brand {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .brand-title {
+    font-size: 19px;
   }
 
   .phase-pills {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     justify-content: space-between;
+    scrollbar-width: none;
+  }
+
+  .phase-pill {
+    padding: 4px 7px;
+    font-size: 10px;
   }
 
   .topbar-actions {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 6px;
   }
 
   .card {
@@ -3191,32 +3313,193 @@ input[type="range"]::-webkit-slider-thumb {
 
 .rpg-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
+  gap: 14px;
 }
 
 .rpg-player-card {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
   border-radius: var(--radius-md);
-  background: var(--cream-inset);
-  border: 1px solid var(--cream-line);
+  background: linear-gradient(155deg, var(--cream-card) 0%, var(--cream-inset) 100%);
+  border: 1.5px solid var(--cream-line);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.14), 0 8px 20px rgba(0, 0, 0, 0.32);
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.14s ease, transform 0.14s ease;
+  overflow: hidden;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rpg-player-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 244, 210, 0.06) 0%, transparent 45%, rgba(226, 181, 90, 0.05) 100%);
+  pointer-events: none;
+}
+
+.rpg-player-card.tier-gold {
+  border-color: rgba(226, 181, 90, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.32), 0 8px 22px rgba(226, 181, 90, 0.18);
+}
+.rpg-player-card.tier-emerald {
+  border-color: rgba(88, 181, 138, 0.68);
+  box-shadow: inset 0 1px 0 rgba(184, 240, 210, 0.24), 0 8px 20px rgba(72, 158, 118, 0.16);
+}
+.rpg-player-card.tier-blue {
+  border-color: rgba(92, 179, 206, 0.58);
+}
+.rpg-player-card.tier-bronze {
+  border-color: rgba(180, 128, 96, 0.52);
 }
 
 .rpg-player-card:hover {
-  border-color: var(--sage-500);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+.rpg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(226, 181, 90, 0.18);
+}
+
+.rpg-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rpg-pcard-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ochre);
+}
+
+.rpg-card-body {
+  display: flex;
+  align-items: center;
+  gap: 11px;
 }
 
 .rpg-portrait-canvas {
-  width: 60px;
-  height: 60px;
-  flex: 0 0 60px;
+  width: 96px;
+  height: 116px;
+  flex: 0 0 96px;
+  border-radius: 11px;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
+}
+
+.rpg-stat-grid6 {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.rpg-sbar-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 20px;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.rpg-sbar-lbl {
+  color: var(--slate-500);
+  font-weight: 600;
+}
+
+.rpg-sbar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rpg-sbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4D8AA8, #58B58A);
+}
+
+.rpg-sbar-fill.is-high {
+  background: linear-gradient(90deg, #58B58A, #E2B55A);
+}
+
+.rpg-sbar-val {
+  text-align: right;
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.rpg-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(226, 181, 90, 0.14);
+}
+
+.rarity-badge {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+}
+.rarity-badge.tier-gold { color: #F2DFA6; background: rgba(214, 164, 73, 0.18); }
+.rarity-badge.tier-emerald { color: #8FD4AE; background: rgba(109, 168, 136, 0.18); }
+.rarity-badge.tier-blue { color: #8BC2DC; background: rgba(107, 163, 190, 0.16); }
+.rarity-badge.tier-bronze { color: #D5B096; background: rgba(180, 128, 96, 0.15); }
+
+.rpg-stat-gems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 2px 0;
+}
+
+.rpg-stat-gem {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--slate-500);
+  background: var(--cream-bg);
+  border: 1px solid var(--cream-line);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.rpg-stat-gem strong {
+  color: var(--slate-900);
+}
+
+.rpg-xp-mini {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cream-bg);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.rpg-xp-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6DA888, #D6A449);
+  border-radius: 999px;
 }
 
 .rpg-pcard-info {
@@ -3366,41 +3649,527 @@ input[type="range"]::-webkit-slider-thumb {
   }
 }
 
+/* ==========================================================================
+   ALL-SEASON HISTORY ARCHIVE & CAREER LOG
+   ========================================================================== */
+.hof-alltime-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.hof-ledger-row {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.hof-ledger-row:hover,
+.hof-ledger-row.active {
+  background: var(--sage-50);
+}
+
+.season-archive-detail {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--cream-inset);
+  border: 1px solid var(--sage-500);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.archive-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.archive-awards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.archive-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 6px;
+}
+
+.archive-player-chip {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--cream-card);
+  border: 1px solid var(--cream-line);
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.profile-season-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+
+.season-log-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--cream-inset);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--slate-700);
+}
+
+/* ==========================================================================
+   TACTILE DARK BOTANICAL EMERALD & BRUSHED-GOLD RPG OVERHAUL
+   ========================================================================== */
+[data-theme="dark"] body {
+  background-color: #0F1D18;
+  background-image:
+    radial-gradient(ellipse 75% 48% at 15% 0%, rgba(46, 111, 83, 0.28) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 40% at 88% 3%, rgba(201, 164, 76, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(27, 46, 39, 0.35) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 0L56 28L28 56L0 28Z' fill='none' stroke='%23C9A44C' stroke-opacity='0.04' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px;
+  background-attachment: fixed;
+}
+
+.card {
+  position: relative;
+  background: linear-gradient(175deg, var(--cream-card) 0%, var(--cream-inset) 100%);
+  border: 1px solid var(--cream-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-card);
+}
+
+.ui-ico {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* Brushed-Gold RPG Wordmark Badge */
+.brand-rpg-tag {
+  background: linear-gradient(180deg, #E8CE82 0%, #C9A44C 55%, #9B7427 100%);
+  color: #1A1408;
+  border: 1px solid #F5E0A3;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 12px rgba(201, 164, 76, 0.32);
+  padding: 3px 10px;
+}
+
+/* Pitch Emerald Glow Mode Switcher */
+.app-mode-toggle {
+  background: rgba(15, 29, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.38);
+  padding: 3px;
+}
+
+.mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+}
+
+.mode-toggle-btn.active {
+  background: linear-gradient(180deg, #378362 0%, #235841 100%);
+  border: 1px solid rgba(156, 226, 190, 0.48);
+  color: #F4F1E8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 16px rgba(46, 111, 83, 0.55);
+}
+
+/* Luminous Emerald Standings Pill */
+.record-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(46, 111, 83, 0.34) 0%, rgba(20, 46, 36, 0.72) 100%);
+  border: 1px solid rgba(124, 212, 168, 0.48);
+  color: #AEEAC9;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 14px rgba(46, 111, 83, 0.34);
+  padding: 6px 13px;
+}
+
+/* Interlocking 4-Step Chevron Workflow Bar */
+.phase-pills.chevron-stepper {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 0;
+  border-radius: 0;
+}
+
+.chevron-stepper .phase-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 15px 7px 19px;
+  border-radius: 0;
+  background: linear-gradient(180deg, #1E332B 0%, #14241E 100%);
+  color: var(--slate-500);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%, 9px 50%);
+  margin-left: -5px;
+}
+
+.chevron-stepper .phase-pill:first-child {
+  margin-left: 0;
+  padding-left: 13px;
+  border-radius: 999px 0 0 999px;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
+}
+
+.chevron-stepper .phase-pill:last-child {
+  padding-right: 14px;
+  border-radius: 0 999px 999px 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%);
+}
+
+.chevron-stepper .phase-pill.active {
+  background: linear-gradient(180deg, rgba(201, 164, 76, 0.30) 0%, rgba(46, 39, 20, 0.85) 100%);
+  color: #F5E0A3;
+  border-top: 1px solid #C9A44C;
+  border-bottom: 1px solid #C9A44C;
+  box-shadow: 0 0 14px rgba(201, 164, 76, 0.32);
+  z-index: 2;
+}
+
+/* Tactile Slate Pine Action Buttons with Brushed-Gold Bevel */
+.btn-tactile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #21372F 0%, #15251F 100%);
+  border: 1px solid rgba(201, 164, 76, 0.38);
+  color: #F4F1E8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 4px 10px rgba(0, 0, 0, 0.32);
+  border-radius: 10px;
+}
+
+.btn-tactile:hover {
+  border-color: #C9A44C;
+  background: linear-gradient(180deg, #274238 0%, #192D26 100%);
+}
+
+.btn-reset-tactile {
+  border-color: rgba(224, 133, 104, 0.45);
+}
+
+.btn-reset-tactile:hover {
+  border-color: #E08568;
+}
+
+/* Ornate Brushed-Gold Collectible Player Hero Card */
+.rpg-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+  gap: 14px;
+}
+
+.rpg-player-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1B2E27 0%, #101E19 100%);
+  border: 1.5px solid #C9A44C;
+  box-shadow: inset 0 0 0 3px #101E19, inset 0 0 0 4px rgba(201, 164, 76, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.rpg-card-header {
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid rgba(201, 164, 76, 0.28);
+}
+
+.rpg-card-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rpg-pcard-num {
+  font-size: 15px;
+  color: #C9A44C;
+}
+
+.rpg-pcard-name {
+  font-size: 16px;
+  color: #F4F1E8;
+}
+
+.rpg-card-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rpg-portrait-canvas {
+  width: 108px;
+  height: 132px;
+  flex: 0 0 108px;
+  border-radius: 10px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.48));
+}
+
+.rpg-pcard-info {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+.rpg-radar-watermark {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 112px;
+  height: 112px;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.rpg-stat-grid6 {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rpg-sbar-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 22px;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* Segmented 20-cell Glassmorphic Stat Gauge */
+.rpg-sbar-track {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(10, 20, 16, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.rpg-sbar-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0px, transparent 8px, rgba(15, 29, 24, 0.72) 8px, rgba(15, 29, 24, 0.72) 10px);
+  pointer-events: none;
+}
+
+.rpg-sbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(72, 178, 134, 0.45);
+}
+
+.rpg-sbar-fill.is-blue {
+  background: linear-gradient(90deg, #3B7EA1 0%, #5AB6D4 100%);
+}
+
+.rpg-sbar-fill.is-emerald {
+  background: linear-gradient(90deg, #3B8EA5 0%, #5BC296 100%);
+}
+
+.rpg-sbar-fill.is-gold {
+  background: linear-gradient(90deg, #3E917A 0%, #7AC994 55%, #E0B85A 100%);
+  box-shadow: 0 0 12px rgba(201, 164, 76, 0.48);
+}
+
+.rpg-sbar-val {
+  font-size: 12px;
+  color: #F4F1E8;
+}
+
+.rpg-form-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rpg-fdot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rpg-fdot.is-good { background: #5BC296; box-shadow: 0 0 6px rgba(91, 194, 150, 0.6); }
+.rpg-fdot.is-mid { background: #C9A44C; }
+.rpg-fdot.is-low { background: #E08568; }
+
+.rpg-trait-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: rgba(58, 108, 136, 0.28);
+  border: 1px solid rgba(114, 180, 212, 0.48);
+  color: #9BD4EE;
+}
+
+#profile-kit-canvas {
+  width: 108px;
+  height: 132px;
+  border-radius: 10px;
+  flex: 0 0 108px;
+}
+
+@media (max-width: 820px) {
+  .rpg-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .rpg-portrait-canvas {
+    width: 92px;
+    height: 112px;
+    flex: 0 0 92px;
+  }
+  .chevron-stepper .phase-pill {
+    padding: 6px 10px 6px 13px;
+    font-size: 9.5px;
+  }
+  .chevron-stepper .phase-pill .ui-ico {
+    display: none;
+  }
+}
+
 </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Bar -->
+    <!-- Top Bar: Editorial Botanical Sports-RPG Header -->
     <header class="topbar">
-      <div class="brand">
-        <span id="brand-crest-wrap" class="brand-crest-wrap" aria-hidden="true"></span>
-        <div>
-          <h1 class="brand-title">touchline-RPG</h1>
-          <span class="brand-sub" id="season-meta">Alderbrook FC · Season 1 · Matchday 1 of 10</span>
+      <div class="topbar-row-primary">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 72 72" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="tl-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFF2C6" />
+                  <stop offset="45%" stop-color="#E2B55A" />
+                  <stop offset="80%" stop-color="#A87424" />
+                  <stop offset="100%" stop-color="#F7DF9A" />
+                </linearGradient>
+                <linearGradient id="tl-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#1E4638" />
+                  <stop offset="60%" stop-color="#112921" />
+                  <stop offset="100%" stop-color="#081410" />
+                </linearGradient>
+                <radialGradient id="tl-core" cx="50%" cy="46%" r="48%">
+                  <stop offset="0%" stop-color="#E2B55A" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#E2B55A" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <!-- Flanking Ornate Gilded Laurel Branches -->
+              <g fill="none" stroke="url(#tl-gold)" stroke-width="1.8" stroke-linecap="round">
+                <path d="M14,54 C5,45 4,29 12,18" />
+                <path d="M58,54 C67,45 68,29 60,18" />
+                <path d="M9,45 L4,41 M7,37 L3,33 M9,29 L6,24" />
+                <path d="M63,45 L68,41 M65,37 L69,33 M63,29 L66,24" />
+              </g>
+              <!-- Royal 3-Point Tactical Crown -->
+              <path d="M24,14 L27,6 L32,10.5 L36,4 L40,10.5 L45,6 L48,14 Z" fill="url(#tl-gold)" stroke="#23190B" stroke-width="0.9" stroke-linejoin="round" />
+              <!-- Ornate Heraldic Shield -->
+              <path d="M15,15 Q36,10 57,15 V36 C57,50 47,59 36,64 C25,59 15,50 15,36 Z" fill="url(#tl-bg)" stroke="url(#tl-gold)" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M19,18.5 Q36,14.5 53,18.5 V35.5 C53,46.8 45,54.2 36,58.5 C27,54.2 19,46.8 19,35.5 Z" fill="url(#tl-core)" stroke="#FFF2C6" stroke-opacity="0.28" stroke-width="1" />
+              <!-- Pitch Center Circle, Tactical Arc & Heraldic Nodes -->
+              <line x1="36" y1="16" x2="36" y2="56" stroke="#D8E2DC" stroke-opacity="0.22" stroke-width="1.2" />
+              <circle cx="36" cy="36" r="10" fill="none" stroke="url(#tl-gold)" stroke-opacity="0.78" stroke-width="1.6" />
+              <path d="M23,44 Q35,28 49,27" fill="none" stroke="#F4EFE6" stroke-opacity="0.78" stroke-width="1.5" stroke-dasharray="3 2.5" stroke-linecap="round" />
+              <circle cx="23" cy="44" r="4" fill="#5CB3CE" stroke="#FFF2C6" stroke-width="1.3" />
+              <circle cx="49" cy="27" r="4" fill="#E08568" stroke="#FFF2C6" stroke-width="1.3" />
+              <circle cx="36" cy="36" r="3.2" fill="#FFF8E7" stroke="#A87424" stroke-width="0.9" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-wordmark-row">
+              <h1 class="brand-title">Touchline</h1>
+              <span class="brand-rpg-tag">RPG</span>
+            </div>
+            <div class="brand-meta-row">
+              <span id="brand-crest-wrap" class="brand-crest-wrap" aria-hidden="true"></span>
+              <span class="brand-sub" id="season-meta">Alderbrook FC · Season 1 · Matchday 1 of 10</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-primary-right">
+          <div class="app-mode-toggle" id="app-mode-toggle" role="tablist" aria-label="Game Mode">
+            <button type="button" class="mode-toggle-btn active" data-appmode="touchline" id="btn-appmode-touchline">Touchline Live</button>
+            <button type="button" class="mode-toggle-btn" data-appmode="rpg" id="btn-appmode-rpg">
+              <svg class="ui-ico" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true"><circle cx="9" cy="9" r="7.2" fill="none" stroke="#E8CE82" stroke-width="1.5"/><polygon points="7.5,6 12.5,9 7.5,12" fill="#E8CE82"/></svg>
+              Season Sim RPG
+            </button>
+          </div>
+          <div class="record-badge" id="club-record" title="League position &amp; points">1st · 0 pts</div>
         </div>
       </div>
 
-      <div class="app-mode-toggle" id="app-mode-toggle" role="tablist" aria-label="Game Mode">
-        <button type="button" class="mode-toggle-btn active" data-appmode="touchline" id="btn-appmode-touchline">Touchline Live</button>
-        <button type="button" class="mode-toggle-btn" data-appmode="rpg" id="btn-appmode-rpg">Season Sim RPG</button>
-      </div>
+      <div class="topbar-row-secondary">
+        <nav class="phase-pills chevron-stepper" aria-label="Match phase">
+          <span class="phase-pill active" id="pill-prematch">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><circle cx="6.5" cy="6" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 14c0-2.2 1.8-3.6 4-3.6s4 1.4 4 3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="12.2" cy="7" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 13.8c.4-1.6 1.6-2.6 3.2-2.6 1.1 0 2 .5 2.5 1.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            1. Scouting &amp; XI
+          </span>
+          <span class="phase-pill" id="pill-match">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect x="2" y="3.5" width="14" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="9" y1="3.5" x2="9" y2="14.5" stroke="currentColor" stroke-width="1.2"/><circle cx="9" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+            2. Matchday
+          </span>
+          <span class="phase-pill" id="pill-postmatch">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M9 13.5V4.5M5.5 7.8L9 4.2l3.5 3.6M4 15h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            3. Progression
+          </span>
+          <span class="phase-pill" id="pill-preseason">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect x="2.5" y="4" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 2.5v3M12.5 2.5v3M2.5 7.5h13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            4. Pre-Season
+          </span>
+        </nav>
 
-      <nav class="phase-pills" aria-label="Match phase">
-        <span class="phase-pill active" id="pill-prematch">1. Scouting &amp; XI</span>
-        <span class="phase-pill" id="pill-match">2. Matchday</span>
-        <span class="phase-pill" id="pill-postmatch">3. Progression</span>
-        <span class="phase-pill" id="pill-preseason">4. Pre-Season</span>
-      </nav>
-
-      <div class="topbar-actions">
-        <div class="record-badge" id="club-record" title="League position &amp; points">1st · 0 pts</div>
-        <button class="btn btn-ghost btn-sm" id="btn-open-analytics" title="Open Season Analytics &amp; Plot Maker">Analytics</button>
-        <button class="btn btn-ghost btn-sm" id="btn-skill-tree" title="Open Manager RPG Skill Tree">
-          Manager L1 <span class="sp-dot" id="sp-badge">1 SP</span>
-        </button>
-        <button class="btn btn-ghost btn-sm" id="btn-toggle-theme" title="Switch between Twilight Dark and Warm Light theme">Theme: Dark</button>
-        <button class="btn btn-ghost btn-sm" id="btn-toggle-audio" title="Toggle procedural ambient audio &amp; Android haptics">Sound: On</button>
-        <button class="btn btn-ghost btn-sm" id="btn-reset-season" title="Reset career and roster">Reset</button>
+        <div class="topbar-actions">
+          <button class="btn btn-tactile btn-sm" id="btn-open-analytics" title="Open Season Analytics &amp; Plot Maker">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M3 14.5h12M4.5 12V9M8 12V6.5M11.5 12V8M14.5 5l-3 3-2.5-2-4 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Analytics</span>
+          </button>
+          <button class="btn btn-tactile btn-sm" id="btn-skill-tree" title="Open Manager RPG Skill Tree">
+            <svg class="ui-ico ico-gold" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><circle cx="9" cy="7.2" r="4.2" fill="none" stroke="#E8CE82" stroke-width="1.5"/><path d="M6.8 11l-1 4.8L9 14l3.2 1.8-1-4.8" fill="none" stroke="#E8CE82" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span id="mgr-btn-label">Manager L1</span> <span class="sp-dot" id="sp-badge">1 SP</span>
+          </button>
+          <button class="btn btn-tactile btn-sm" id="btn-toggle-theme" title="Switch between Twilight Dark and Warm Light theme">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M13.8 11.4A5.8 5.8 0 0 1 6.6 4.2a5.8 5.8 0 1 0 7.2 7.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span id="theme-btn-label">Theme: Dark</span>
+          </button>
+          <button class="btn btn-tactile btn-sm" id="btn-toggle-audio" title="Toggle procedural ambient audio &amp; Android haptics">
+            <svg class="ui-ico ico-gold" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M3.2 7.2h2.8L9.8 4v10L6 10.8H3.2Z" fill="none" stroke="#E8CE82" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 6.5a3.5 3.5 0 0 1 0 5M14.4 4.8a6 6 0 0 1 0 8.4" fill="none" stroke="#E8CE82" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span id="audio-btn-label">Sound: On</span>
+          </button>
+          <button class="btn btn-tactile btn-reset-tactile btn-sm" id="btn-reset-season" title="Reset career and roster">
+            <svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9L14.5 6.5M14.5 3.5v3h-3" fill="none" stroke="#E08568" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -4122,8 +4891,9 @@ input[type="range"]::-webkit-slider-thumb {
 
       <div id="mgr-pane-hof" hidden>
         <div class="hof-trophy-cabinet" id="hof-trophy-cabinet"></div>
+        <div class="hof-alltime-bar" id="hof-alltime-bar"></div>
         <div class="hof-section">
-          <span class="eyebrow">Season-by-Season Ledger</span>
+          <span class="eyebrow">Season-by-Season Ledger (Tap a season to inspect full archive)</span>
           <div class="table-wrap">
             <table class="league-table hof-ledger-table">
               <thead>
@@ -4139,6 +4909,7 @@ input[type="range"]::-webkit-slider-thumb {
               <tbody id="hof-ledger-tbody"></tbody>
             </table>
           </div>
+          <div class="season-archive-detail" id="hof-season-archive" hidden></div>
         </div>
         <div class="hof-section">
           <span class="eyebrow">Club Legends Inductees</span>
@@ -4293,6 +5064,10 @@ input[type="range"]::-webkit-slider-thumb {
             <div class="profile-chem-list" id="profile-chem-list"></div>
           </div>
           <div>
+            <span class="eyebrow">Season-by-Season Career Log</span>
+            <div class="profile-season-history" id="profile-season-history"></div>
+          </div>
+          <div>
             <span class="eyebrow">Injury Ledger</span>
             <div class="player-role" id="profile-injury-log">Clean bill of health this season.</div>
           </div>
@@ -4315,6 +5090,9 @@ input[type="range"]::-webkit-slider-thumb {
       </div>
 
       <div class="analytics-controls">
+        <select id="an-season-filter" class="select-input" aria-label="Season Filter">
+          <option value="all">Season: All Seasons</option>
+        </select>
         <select id="an-chart-type" class="select-input" aria-label="Chart Type">
           <option value="line">Chart: Line Trend</option>
           <option value="scatter">Chart: Scatter Comparison</option>
@@ -5170,61 +5948,113 @@ window.Meadowline = window.Meadowline || {};
     };
   };
 
-  // Procedural Inline SVG Crest Generator
+  // Procedural Ornate Heraldic 2D RPG SVG Crest Generator (viewBox 0 0 64 64)
+  var _crestUid = 0;
   M.renderClubCrest = function (clubOrId, size, override) {
     var c = typeof clubOrId === 'string' ? M.getClubById(clubOrId) : clubOrId;
     if (!c) c = M.CLUBS[0];
-    var sz = size || 24;
+    var sz = size || 28;
     var p = (override && override.primary) || c.primary || '#6BA3BE';
     var s = (override && override.secondary) || c.secondary || '#2E4D5C';
     var shape = (override && override.crestShape) || c.crestShape || 'heater';
     var motif = (override && override.crestMotif) || c.crestMotif || 'leaf-wave';
-    var ink = M.getContrastText(p);
+    var mono = ((override && override.short) || c.short || 'FC').slice(0, 3).toUpperCase();
+    var uid = 'cr' + (++_crestUid);
 
-    var shieldPath = '';
+    var shapeD = '';
     if (shape === 'botanical-circle') {
-      shieldPath = '<circle cx="20" cy="20" r="17" fill="' + p + '" stroke="' + s + '" stroke-width="2.5"/>' +
-                   '<circle cx="20" cy="20" r="13.5" fill="none" stroke="' + ink + '" stroke-opacity="0.28" stroke-width="1"/>';
+      shapeD = 'M32,12 A21,21 0 1,0 32,54 A21,21 0 1,0 32,12 Z';
     } else if (shape === 'pentagon') {
-      shieldPath = '<polygon points="20,3 36,14 31,34 9,34 4,14" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M32,11 L52,23 L45,51 L19,51 L12,23 Z';
     } else if (shape === 'split-pennant') {
-      shieldPath = '<path d="M6,5 H34 V26 L20,37 L6,26 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-                   '<path d="M20,6 H33 V25.5 L20,35.5 Z" fill="' + s + '" fill-opacity="0.35"/>';
+      shapeD = 'M13,13 H51 V39 L32,55 L13,39 Z';
     } else if (shape === 'chevron-crest') {
-      shieldPath = '<path d="M5,7 L20,3 L35,7 V23 L20,37 L5,23 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M12,16 L32,10 L52,16 V36 L32,55 L12,36 Z';
     } else if (shape === 'laurel-oval') {
-      shieldPath = '<ellipse cx="20" cy="20" rx="14.5" ry="17" fill="' + p + '" stroke="' + s + '" stroke-width="2.4"/>' +
-                   '<path d="M9,29 Q6,20 10,11 M31,29 Q34,20 30,11" fill="none" stroke="' + ink + '" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>';
+      shapeD = 'M32,11 C44,11 51,20 51,33 C51,45 43,54 32,54 C21,54 13,45 13,33 C13,20 20,11 32,11 Z';
     } else {
-      // heater
-      shieldPath = '<path d="M6,5 H34 V19 C34,28 27,34 20,37 C13,34 6,28 6,19 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M13,13 Q32,9 51,13 V32 C51,44 42,51 32,55 C22,51 13,44 13,32 Z';
     }
+
+    var defs =
+      '<defs>' +
+        '<linearGradient id="' + uid + '_bg" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="' + p + '" />' +
+          '<stop offset="100%" stop-color="' + s + '" />' +
+        '</linearGradient>' +
+        '<linearGradient id="' + uid + '_gold" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="#FFF0C2" />' +
+          '<stop offset="42%" stop-color="#E2B55A" />' +
+          '<stop offset="78%" stop-color="#B8832D" />' +
+          '<stop offset="100%" stop-color="#F5DC93" />' +
+        '</linearGradient>' +
+        '<linearGradient id="' + uid + '_gloss" x1="0%" y1="0%" x2="0%" y2="100%">' +
+          '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38" />' +
+          '<stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.04" />' +
+          '<stop offset="100%" stop-color="#000000" stop-opacity="0.32" />' +
+        '</linearGradient>' +
+        '<clipPath id="' + uid + '_clip"><path d="' + shapeD + '"/></clipPath>' +
+      '</defs>';
+
+    // Ornate Gilded Laurel Wreath & Crown Finial
+    var laurels =
+      '<g fill="none" stroke="url(#' + uid + '_gold)" stroke-width="1.5" stroke-linecap="round" opacity="0.92">' +
+        '<path d="M12,46 C5,39 4,26 10,17"/>' +
+        '<path d="M52,46 C59,39 60,26 54,17"/>' +
+        '<path d="M8,38 L4,35 M6,31 L3,28 M8,24 L6,20"/>' +
+        '<path d="M56,38 L60,35 M58,31 L61,28 M56,24 L58,20"/>' +
+      '</g>' +
+      '<path d="M23,11 L25,5.5 L29,8.5 L32,4 L35,8.5 L39,5.5 L41,11 Z" fill="url(#' + uid + '_gold)" stroke="#23190B" stroke-width="0.7" stroke-linejoin="round"/>';
+
+    // Shield Field with Heraldic Stripes, Filigree Inner Frame & Specular Gloss
+    var shieldLayer =
+      '<g clip-path="url(#' + uid + '_clip)">' +
+        '<path d="' + shapeD + '" fill="url(#' + uid + '_bg)"/>' +
+        '<path d="M32,8 H64 V64 H32 Z" fill="' + s + '" fill-opacity="0.28"/>' +
+        '<path d="M8,8 L64,56" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="7"/>' +
+        '<path d="M0,8 H64 V31 Q32,37 0,31 Z" fill="url(#' + uid + '_gloss)"/>' +
+      '</g>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="#FFF0C2" stroke-opacity="0.38" stroke-width="0.9" transform="translate(32,33) scale(0.84) translate(-32,-33)"/>';
 
     var motifSvg = '';
     if (motif === 'leaf-wave') {
-      motifSvg = '<path d="M20,10 C25,13 26,19 20,24 C14,19 15,13 20,10 Z" fill="' + ink + '" fill-opacity="0.88"/>' +
-                 '<path d="M11,27 Q15.5,24 20,27 T29,27" fill="none" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M32,17 C39,21 40,30 32,37 C24,30 25,21 32,17 Z" fill="#F6F1E5" stroke="#18201C" stroke-width="0.9"/>' +
+        '<line x1="32" y1="20" x2="32" y2="35" stroke="#B8832D" stroke-width="1.2"/>' +
+        '<path d="M19,40 Q25.5,36 32,40 T45,40" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.4" stroke-linecap="round"/>';
     } else if (motif === 'wing-compass') {
-      motifSvg = '<polygon points="20,9 23.5,18.5 31,20 23.5,22 20,30 16.5,22 9,20 16.5,18.5" fill="' + ink + '" fill-opacity="0.9"/>';
+      motifSvg =
+        '<polygon points="32,16 36.5,27.5 47,30 36.5,33 32,44 27.5,33 17,30 27.5,27.5" fill="#F6F1E5" stroke="#18201C" stroke-width="0.8"/>' +
+        '<circle cx="32" cy="30" r="3.4" fill="url(#' + uid + '_gold)" stroke="#18201C" stroke-width="0.7"/>';
     } else if (motif === 'bridge-arches') {
-      motifSvg = '<path d="M9,26 V18 H31 V26 M11,26 A4.5,5 0 0,1 20,26 M20,26 A4.5,5 0 0,1 29,26" fill="none" stroke="' + ink + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-                 '<line x1="9" y1="14" x2="31" y2="14" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M17,40 V28 H47 V40 M19.5,40 A6.2,6.5 0 0,1 32,40 M32,40 A6.2,6.5 0 0,1 44.5,40" fill="none" stroke="#F6F1E5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<line x1="17" y1="23" x2="47" y2="23" stroke="url(#' + uid + '_gold)" stroke-width="2.4" stroke-linecap="round"/>';
     } else if (motif === 'v-chevron') {
-      motifSvg = '<polyline points="11,13 20,26 29,13" fill="none" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
-                 '<polyline points="14,10 20,19 26,10" fill="none" stroke="' + ink + '" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      motifSvg =
+        '<polyline points="19,21 32,39 45,21" fill="none" stroke="#F6F1E5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<polyline points="23,17 32,29 41,17" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
     } else if (motif === 'anvil-bars') {
-      motifSvg = '<rect x="11" y="13" width="18" height="3.2" rx="1" fill="' + ink + '"/>' +
-                 '<rect x="13" y="19" width="14" height="3.2" rx="1" fill="' + ink + '" fill-opacity="0.85"/>' +
-                 '<rect x="15" y="25" width="10" height="3.2" rx="1" fill="' + ink + '" fill-opacity="0.7"/>';
+      motifSvg =
+        '<rect x="18" y="21" width="28" height="4.4" rx="1.5" fill="#F6F1E5"/>' +
+        '<rect x="21" y="29" width="22" height="4.4" rx="1.5" fill="url(#' + uid + '_gold)"/>' +
+        '<rect x="24" y="37" width="16" height="4.4" rx="1.5" fill="#F6F1E5" fill-opacity="0.9"/>';
     } else {
-      // solar-arc
-      motifSvg = '<path d="M11,24 A9,9 0 0,1 29,24" fill="none" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
-                 '<circle cx="20" cy="24" r="3.4" fill="' + ink + '"/>' +
-                 '<line x1="20" y1="10" x2="20" y2="13" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M19,36 A13,13 0 0,1 45,36" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.8" stroke-linecap="round"/>' +
+        '<circle cx="32" cy="36" r="5" fill="#F6F1E5"/>' +
+        '<path d="M32,16 V21 M22,20 L25,24 M42,20 L39,24" stroke="#FFF0C2" stroke-width="2" stroke-linecap="round"/>';
     }
 
-    return '<svg class="club-crest" width="' + sz + '" height="' + sz + '" viewBox="0 0 40 40" aria-hidden="true">' +
-      shieldPath + motifSvg + '</svg>';
+    // Bottom Scroll Ribbon (shown cleanly on crests >= 26px)
+    var ribbon = sz >= 26
+      ? '<path d="M16,49 Q32,45 48,49 L46,57 Q32,53 18,57 Z" fill="#121C19" stroke="url(#' + uid + '_gold)" stroke-width="1.3"/>' +
+        '<text x="32" y="54.2" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="700" fill="#FFF0C2" letter-spacing="0.8">' + mono + '</text>'
+      : '';
+
+    return '<svg class="club-crest" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" aria-hidden="true">' +
+      defs + laurels + shieldLayer + motifSvg + ribbon + '</svg>';
   };
 
   M.getClubById = function (id) {
@@ -5434,7 +6264,7 @@ window.Meadowline = window.Meadowline || {};
           else p.regStatus = 'reserve';
         }
       }
-      // Phase 6B & 13: Career/Season ledger + Permanent AwardWinner badges
+      // Phase 6B, 13 & All-Season History: Cumulative Career + Current-Season Stats + Season History
       if (!p.career) {
         p.career = {
           apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0,
@@ -5447,6 +6277,17 @@ window.Meadowline = window.Meadowline || {};
         if (typeof p.career.xgTotal !== 'number') p.career.xgTotal = 0;
         if (typeof p.career.seasonsPlayed !== 'number') p.career.seasonsPlayed = 1;
       }
+      if (!p.seasonStats) {
+        p.seasonStats = {
+          apps: p.career.apps || 0, minutes: p.career.minutes || 0,
+          goals: p.career.goals || 0, assists: p.career.assists || 0,
+          keyPasses: p.career.keyPasses || 0, tackles: p.career.tackles || 0,
+          cleanSheets: p.career.cleanSheets || 0, goalsConceded: p.career.goalsConceded || 0,
+          xgTotal: p.career.xgTotal || 0, ratingSum: p.career.ratingSum || 0,
+          avgRating: p.career.avgRating || 0
+        };
+      }
+      if (!Array.isArray(p.seasonHistory)) p.seasonHistory = [];
       if (!Array.isArray(p.awards)) p.awards = [];
       if (typeof p.dribbling !== 'number') {
         p.dribbling = Math.round((p.pace || 65) * 0.45 + (p.passing || 65) * 0.35 + (p.composure || 65) * 0.20);
@@ -5872,7 +6713,18 @@ window.Meadowline = window.Meadowline || {};
         managerAwards: []
       },
       seasonLedger: [],
+      seasonArchives: [],
+      allTimeRecords: {
+        matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null
+      },
       legends: []
+    };
+  };
+
+  M.createEmptySeasonStats = function () {
+    return {
+      apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0,
+      cleanSheets: 0, goalsConceded: 0, xgTotal: 0, ratingSum: 0, avgRating: 0
     };
   };
 
@@ -7727,9 +8579,9 @@ window.Meadowline = window.Meadowline || {};
     // Build league-wide player performance pool across all 6 clubs
     var pool = [];
 
-    // 1. User club players (grounded in real tracked season/career stats)
+    // 1. User club players (grounded in current season stats so S2+ awards don't double-count S1)
     roster.forEach(function (p) {
-      var c = p.career || {};
+      var c = p.seasonStats || p.career || {};
       var apps = c.apps || 0;
       var mins = c.minutes || 0;
       pool.push({
@@ -8859,15 +9711,6 @@ window.Meadowline = window.Meadowline || {};
     ctx.beginPath();
     ctx.ellipse(0, 0, shoulderW, shoulderH, 0, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Centered head token slightly forward along facing axis
-    ctx.beginPath();
-    ctx.arc(nodeRadius * 0.24, 0, nodeRadius * 0.35, 0, Math.PI * 2);
-    ctx.fillStyle = pal.headFill;
-    ctx.fill();
-    ctx.strokeStyle = pal.headStroke;
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
     ctx.restore();
 
     // 4. Crisp high-contrast upright jersey number
@@ -9895,127 +10738,372 @@ window.Meadowline = window.Meadowline || {};
   };
 
   /* ========================================================================
-     7. PHASE 14A: PROCEDURAL RPG PLAYER PORTRAITS (devicePixelRatio <= 2)
+     7. PHASE 14A & RPG VISUALS: DETAILED 2D TACTICAL RPG HERO PORTRAITS
      ======================================================================== */
+  M.getPlayerRarityTier = function (player) {
+    var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 70;
+    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#FFF0C2', rimB: '#D9A443', glow: 'rgba(226, 181, 90, 0.42)', bgA: '#2E2616', bgB: '#0D1311' };
+    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#B8F0D2', rimB: '#489E76', glow: 'rgba(72, 158, 118, 0.36)', bgA: '#153026', bgB: '#0B1412' };
+    if (ovr >= 68) return { id: 'blue', label: 'UNCOMMON', rimA: '#AEDAF0', rimB: '#4D8AA8', glow: 'rgba(92, 179, 206, 0.32)', bgA: '#142936', bgB: '#0B1318' };
+    return { id: 'bronze', label: 'COMMON', rimA: '#E5C3A8', rimB: '#946648', glow: 'rgba(180, 128, 96, 0.25)', bgA: '#291E18', bgB: '#0E1211' };
+  };
+
   M.drawPlayerPortrait = function (canvas, player, clubKit) {
     if (!canvas || !player) return;
     var ctx = canvas.getContext('2d');
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var size = 60;
-    if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
+    var w = 108, h = 132;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
     }
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, w, h);
 
     var pal = getCanvasPalette();
-    var cx = size / 2, cy = size / 2, r = 25;
+    var tier = M.getPlayerRarityTier(player);
+    var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 72;
 
-    // Deterministic seed from player id + name
+    // Unsigned 32-bit FNV-1a hash (always non-negative)
     var str = (player.id || '') + (player.name || '');
-    var hash = 0;
-    for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
-    hash = Math.abs(hash);
+    var hash = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    hash = hash >>> 0;
 
-    var skins = ['#F1C9A5', '#E3B087', '#C88D62', '#A86E48', '#7D4E32', '#F5D6BA'];
-    var hairs = ['#1E1B18', '#3B281E', '#6B492A', '#B5894C', '#2B3036', '#563228'];
-    var skin = skins[hash % skins.length];
-    var hair = hairs[(hash >> 3) % hairs.length];
-    var hairStyle = (hash >> 5) % 4;
+    var skins =      ['#E8B892', '#DDA47B', '#C48A60', '#9E6642', '#7A4C30', '#F0C5A2'];
+    var skinShades = ['#C48E67', '#B67C54', '#9A633D', '#79482A', '#58321C', '#CC9D78'];
+    var hairs =      ['#24201E', '#422C1F', '#6B4829', '#9E773E', '#4F5357', '#583022'];
+    var eyeCols =    ['#3A594B', '#3E6075', '#5B4029', '#383E42', '#4D6641'];
+    var sIdx = hash % skins.length;
+    var skin = skins[sIdx], skinShade = skinShades[sIdx];
+    var hair = hairs[(hash >>> 3) % hairs.length] || '#3A2A20';
+    var eyeCol = eyeCols[(hash >>> 6) % eyeCols.length] || '#3E6075';
+    var hairStyle = (hash >>> 9) % 4;
+    var hasLightStubble = ((hash >>> 11) % 3) === 0 && (player.age || 24) >= 25;
 
     var kitPri = (clubKit && clubKit.primary) || pal.homeToken;
     var kitSec = (clubKit && clubKit.secondary) || pal.homeTrim;
+    var kitPat = (clubKit && clubKit.pattern) || 'shoulder-yoke';
     var mor = typeof player.morale === 'number' ? player.morale : 80;
-    var auraCol = mor >= 75 ? '#6DA888' : mor >= 55 ? '#D6A449' : '#D4846A';
+    var auraCol = mor >= 75 ? '#2E6F53' : mor >= 55 ? '#C9A44C' : '#C96A53';
 
-    // 1. Morale Aura Ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2);
-    ctx.strokeStyle = auraCol;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-
-    // 2. Clipped portrait disc
+    // 1. Clipped Ornate Brushed-Gold Card Interior
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.roundRect ? ctx.roundRect(4, 4, w - 8, h - 8, 10) : ctx.rect(4, 4, w - 8, h - 8);
     ctx.clip();
 
-    // Soft botanical backdrop
-    var bgGrad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy, r);
-    bgGrad.addColorStop(0, pal.dark ? '#23312B' : '#DFE5DC');
-    bgGrad.addColorStop(1, pal.dark ? '#111815' : '#BAC7B9');
+    // Warm antique-gold / dark-botanical stadium arch backdrop
+    var bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.36, 8, w * 0.5, h * 0.52, h * 0.74);
+    bgGrad.addColorStop(0, '#4E4327');
+    bgGrad.addColorStop(0.55, '#25261A');
+    bgGrad.addColorStop(1, '#101A16');
     ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(0, 0, w, h);
 
-    // Kit shoulders / jersey
+    // Botanical/stadium archway ribs & concentric tactical rings
+    ctx.strokeStyle = 'rgba(201, 164, 76, 0.24)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 22, 20, 14, 0, Math.PI, Math.PI * 2);
+    ctx.arc(w / 2, 48, 36, Math.PI, 0);
+    ctx.lineTo(w / 2 + 36, h);
+    ctx.moveTo(w / 2 - 36, 48);
+    ctx.lineTo(w / 2 - 36, h);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(201, 164, 76, 0.12)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(w / 2, 48, 25, Math.PI, 0);
+    ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h);
+    ctx.moveTo(10, 48); ctx.lineTo(w - 10, 48);
+    ctx.stroke();
+
+    // Warm bokeh light orbs
+    [[20, 32, 6], [88, 36, 6.5], [22, 72, 5], [86, 70, 5.5]].forEach(function (o) {
+      ctx.beginPath();
+      ctx.arc(o[0], o[1], o[2], 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(232, 206, 130, 0.14)';
+      ctx.fill();
+    });
+
+    // Subtle morale aura glow behind player
+    var halo = ctx.createRadialGradient(w / 2, 50, 6, w / 2, 50, 38);
+    halo.addColorStop(0, hexToRgba(auraCol, 0.32));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, w, h);
+
+    var cx = w / 2, cy = 48;
+
+    // 2. Detailed Ink-Outlined Athletic Shoulders & Club Kit Jersey
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, h);
+    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
+    ctx.lineTo(cx + 15, cy + 20);
+    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
+    ctx.closePath();
+    ctx.clip();
+
+    var jGrad = ctx.createLinearGradient(cx - 40, cy + 20, cx + 40, h);
+    jGrad.addColorStop(0, kitPri);
+    jGrad.addColorStop(0.6, kitPri);
+    jGrad.addColorStop(1, kitSec);
+    ctx.fillStyle = jGrad;
+    ctx.fillRect(cx - 44, cy + 18, 88, h);
+
+    ctx.fillStyle = kitSec;
+    if (kitPat === 'vertical-stripes') {
+      for (var sx = cx - 30; sx <= cx + 30; sx += 15) ctx.fillRect(sx, cy + 18, 6, 80);
+    } else if (kitPat === 'diagonal-sash') {
+      ctx.beginPath(); ctx.moveTo(cx - 28, cy + 18); ctx.lineTo(cx - 12, cy + 18); ctx.lineTo(cx + 28, h); ctx.lineTo(cx + 12, h); ctx.closePath(); ctx.fill();
+    } else if (kitPat === 'center-hoop') {
+      ctx.fillRect(cx - 44, cy + 38, 88, 14);
+    } else if (kitPat === 'halves') {
+      ctx.fillRect(cx, cy + 18, 44, 80);
+    }
+
+    // Crisp illustrated sleeve seams & fabric folds
+    ctx.strokeStyle = 'rgba(15, 29, 24, 0.45)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 22, cy + 26); ctx.quadraticCurveTo(cx - 26, cy + 44, cx - 28, h);
+    ctx.moveTo(cx + 22, cy + 26); ctx.quadraticCurveTo(cx + 26, cy + 44, cx + 28, h);
+    ctx.stroke();
+
+    // Miniature gilded shield crest on left chest
+    ctx.fillStyle = '#C9A44C';
+    ctx.beginPath();
+    ctx.moveTo(cx + 12, cy + 36); ctx.lineTo(cx + 21, cy + 36); ctx.lineTo(cx + 21, cy + 44); ctx.lineTo(cx + 16.5, cy + 48); ctx.lineTo(cx + 12, cy + 44); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#141E1A'; ctx.lineWidth = 1.0; ctx.stroke();
+
+    // Detailed crew collar band
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy + 20);
+    ctx.quadraticCurveTo(cx, cy + 34, cx + 14, cy + 20);
+    ctx.lineTo(cx + 12, cy + 17);
+    ctx.quadraticCurveTo(cx, cy + 28, cx - 12, cy + 17);
+    ctx.closePath();
     ctx.fillStyle = kitPri;
     ctx.fill();
-    ctx.strokeStyle = kitSec;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.restore();
 
-    // V-collar trim
+    // Crisp outer ink outline on shoulders
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(cx - 5, cy + 10);
-    ctx.lineTo(cx, cy + 16);
-    ctx.lineTo(cx + 5, cy + 10);
-    ctx.strokeStyle = pal.ballFill;
-    ctx.lineWidth = 1.6;
+    ctx.moveTo(cx - 42, h);
+    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
+    ctx.lineTo(cx + 15, cy + 20);
+    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
     ctx.stroke();
 
-    // Neck
+    // 3. Sculpted Neck, Ears & Illustrated 2D Face
     ctx.fillStyle = skin;
-    ctx.fillRect(cx - 3.5, cy + 4, 7, 7);
-
-    // Head
+    ctx.fillRect(cx - 7.5, cy + 10, 15, 14);
+    ctx.fillStyle = skinShade;
     ctx.beginPath();
-    ctx.ellipse(cx, cy - 3, 9.5, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 14.5, 8.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7.5, cy + 12); ctx.lineTo(cx - 8.5, cy + 21);
+    ctx.moveTo(cx + 7.5, cy + 12); ctx.lineTo(cx + 8.5, cy + 21);
+    ctx.stroke();
+
+    // Ears
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.1;
+    [-15.5, 15.5].forEach(function (ex) {
+      ctx.beginPath();
+      ctx.ellipse(cx + ex, cy + 0.5, 3.2, 5.2, ex < 0 ? -0.1 : 0.1, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    });
+
+    // Sculpted face contour with clean RPG ink outline
+    ctx.beginPath();
+    ctx.moveTo(cx - 15, cy - 8);
+    ctx.quadraticCurveTo(cx - 15.5, cy + 5, cx - 9.5, cy + 12.5);
+    ctx.quadraticCurveTo(cx, cy + 17.5, cx + 9.5, cy + 12.5);
+    ctx.quadraticCurveTo(cx + 15.5, cy + 5, cx + 15, cy - 8);
+    ctx.quadraticCurveTo(cx + 15, cy - 21, cx, cy - 21);
+    ctx.quadraticCurveTo(cx - 15, cy - 21, cx - 15, cy - 8);
+    ctx.closePath();
     ctx.fillStyle = skin;
     ctx.fill();
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
 
-    // Minimalist hair silhouette
-    ctx.fillStyle = hair;
-    ctx.beginPath();
-    if (hairStyle === 0) {
-      ctx.arc(cx, cy - 6, 10, Math.PI * 0.95, Math.PI * 2.05);
-    } else if (hairStyle === 1) {
-      ctx.ellipse(cx, cy - 10, 10.5, 6, -0.12, 0, Math.PI * 2);
-    } else if (hairStyle === 2) {
-      ctx.arc(cx - 4, cy - 9, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 4, cy - 9, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx, cy - 12, 6, 0, Math.PI * 2);
-    } else {
-      ctx.arc(cx, cy - 7, 9.5, Math.PI * 1.05, Math.PI * 1.95);
+    // Subtle natural jawline stubble for mature players (matched to dark-brown hair, low opacity)
+    if (hasLightStubble) {
+      ctx.fillStyle = 'rgba(58, 44, 34, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 13, cy + 3);
+      ctx.quadraticCurveTo(cx - 9.5, cy + 12.5, cx, cy + 16.5);
+      ctx.quadraticCurveTo(cx + 9.5, cy + 12.5, cx + 13, cy + 3);
+      ctx.quadraticCurveTo(cx + 7, cy + 10.5, cx, cy + 11.2);
+      ctx.quadraticCurveTo(cx - 7, cy + 10.5, cx - 13, cy + 3);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.fill();
 
-    // Subtle eyes
-    ctx.fillStyle = '#19201D';
+    // Crisp Illustrated Eyes (sclera + iris + pupil + tiny catchlight)
+    [-5.8, 5.8].forEach(function (ox) {
+      ctx.fillStyle = '#F7F4ED';
+      ctx.beginPath();
+      ctx.ellipse(cx + ox, cy - 2.2, 3.4, 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = eyeCol;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 2.2, 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#121514';
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 2.2, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(cx + ox + 0.6, cy - 2.8, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#141E1A';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 1.6, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    });
+
+    // Sculpted Brows
+    ctx.strokeStyle = hair;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(cx - 3.2, cy - 2.5, 1.1, 0, Math.PI * 2);
-    ctx.arc(cx + 3.2, cy - 2.5, 1.1, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(cx - 9.5, cy - 6.2); ctx.quadraticCurveTo(cx - 5.8, cy - 7.8, cx - 2.3, cy - 6.4);
+    ctx.moveTo(cx + 2.3, cy - 6.4); ctx.quadraticCurveTo(cx + 5.8, cy - 7.8, cx + 9.5, cy - 6.2);
+    ctx.stroke();
+
+    // Nose & Confident Mouth
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 0.6, cy - 2); ctx.lineTo(cx - 1.3, cy + 3.6);
+    ctx.quadraticCurveTo(cx, cy + 4.8, cx + 1.6, cy + 3.6);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#734538';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.4, cy + 8.0);
+    ctx.quadraticCurveTo(cx, cy + 9.4, cx + 4.5, cy + 7.9);
+    ctx.stroke();
+
+    // 4. Layered Stylized Hair (always rich natural hair color + clean ink outline)
+    ctx.fillStyle = hair;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.25;
+    if (hairStyle === 2) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 15.5, 16, 9, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      [[cx - 9, cy - 16, 6.5], [cx + 9, cy - 16, 6.5], [cx, cy - 19, 7.8], [cx - 13.5, cy - 9.5, 4.6], [cx + 13.5, cy - 9.5, 4.6]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      ctx.beginPath();
+      if (hairStyle === 0) {
+        ctx.moveTo(cx - 16, cy - 4);
+        ctx.quadraticCurveTo(cx - 17, cy - 22.5, cx - 2, cy - 24);
+        ctx.quadraticCurveTo(cx + 16, cy - 24, cx + 16, cy - 4.5);
+        ctx.quadraticCurveTo(cx + 9, cy - 12.5, cx - 3, cy - 11.5);
+        ctx.quadraticCurveTo(cx - 12, cy - 10.5, cx - 16, cy - 4);
+      } else if (hairStyle === 1) {
+        ctx.moveTo(cx - 16.5, cy - 3.5);
+        ctx.quadraticCurveTo(cx - 16, cy - 24, cx + 3.5, cy - 23.5);
+        ctx.quadraticCurveTo(cx + 17.5, cy - 21.5, cx + 16, cy - 4);
+        ctx.quadraticCurveTo(cx + 6, cy - 13.5, cx - 5.5, cy - 10.5);
+        ctx.quadraticCurveTo(cx - 12, cy - 11, cx - 16.5, cy - 3.5);
+      } else {
+        ctx.moveTo(cx - 16, cy - 3.5);
+        ctx.quadraticCurveTo(cx - 17.5, cy - 25, cx, cy - 24.5);
+        ctx.quadraticCurveTo(cx + 17.5, cy - 25, cx + 16, cy - 3.5);
+        ctx.quadraticCurveTo(cx + 10, cy - 13.5, cx, cy - 12.5);
+        ctx.quadraticCurveTo(cx - 10, cy - 13.5, cx - 16, cy - 3.5);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
 
-    // 3. Corner Role Emblem (top-left) & Level Badge (bottom-right)
-    ctx.fillStyle = pal.dark ? '#161E1B' : '#FAF7F1';
-    ctx.strokeStyle = auraCol;
-    ctx.lineWidth = 1.2;
+    // 5. Ornate Brushed-Gold Beveled Frame with Side Flanges (Mockup Signature Look)
+    var rimGrad = ctx.createLinearGradient(0, 0, w, h);
+    rimGrad.addColorStop(0, '#F5E0A3');
+    rimGrad.addColorStop(0.45, '#C9A44C');
+    rimGrad.addColorStop(0.75, '#99752A');
+    rimGrad.addColorStop(1, '#E8CE82');
+
+    // Outer frame
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(size - 20, size - 16, 19, 14, 5) : ctx.rect(size - 20, size - 16, 19, 14);
-    ctx.fill();
+    ctx.roundRect ? ctx.roundRect(3, 3, w - 6, h - 6, 10) : ctx.rect(3, 3, w - 6, h - 6);
     ctx.stroke();
-    ctx.fillStyle = pal.dark ? '#E6ECE8' : '#2A3437';
-    ctx.font = '700 8.5px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('L' + (player.level || 1), size - 10.5, size - 9);
+
+    // Left & Right decorative brushed-gold side notches/flanges
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.moveTo(2, 46); ctx.lineTo(7, 51); ctx.lineTo(7, 74); ctx.lineTo(2, 79); ctx.closePath();
+    ctx.moveTo(w - 2, 46); ctx.lineTo(w - 7, 51); ctx.lineTo(w - 7, 74); ctx.lineTo(w - 2, 79); ctx.closePath();
+    ctx.fill();
+
+    // Top-Left Position Shield Pill
+    ctx.fillStyle = '#121D18';
+    ctx.strokeStyle = '#C9A44C';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(7, 7, 30, 17, 7) : ctx.rect(7, 7, 30, 17);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(player.pos || 'MID', 22, 15.8);
+
+    // Top-Right Level Gem Pill
+    ctx.fillStyle = '#121D18';
+    ctx.strokeStyle = '#C9A44C';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(w - 33, 7, 26, 17, 7) : ctx.rect(w - 33, 7, 26, 17);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.fillText('L' + (player.level || 1), w - 20, 15.8);
+
+    // Bottom Beveled OVR Shield Plaque
+    ctx.fillStyle = '#111A16';
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 33, h - 22);
+    ctx.lineTo(w / 2 + 33, h - 22);
+    ctx.lineTo(w / 2 + 38, h - 4);
+    ctx.lineTo(w / 2 - 38, h - 4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(ovr + ' OVR', w / 2, h - 12.2);
 
     ctx.restore();
   };
@@ -10426,6 +11514,10 @@ window.Meadowline = window.Meadowline || {};
             state.transferMarket = M.generateTransferMarket(state.season || 1, 'init');
           }
           if (!state.hallOfFame) state.hallOfFame = M.createInitialHallOfFame();
+          if (!Array.isArray(state.hallOfFame.seasonArchives)) state.hallOfFame.seasonArchives = [];
+          if (!state.hallOfFame.allTimeRecords) {
+            state.hallOfFame.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+          }
           if (!state.currentWeather) state.currentWeather = M.pickMatchWeather(state.season * 10 + state.matchdayIdx);
           return;
         }
@@ -10683,25 +11775,71 @@ window.Meadowline = window.Meadowline || {};
       $('rpg-squad-eyebrow').textContent = state.roster.length + '-Player Squad · Showing ' + list.length + ' · Tap any portrait for Character Sheet';
     }
     list.forEach(function (p) {
+      var tier = M.getPlayerRarityTier ? M.getPlayerRarityTier(p) : { id: 'blue', label: 'UNCOMMON' };
       var card = document.createElement('div');
-      card.className = 'rpg-player-card';
+      card.className = 'rpg-player-card tier-' + tier.id;
       var c = p.career || {};
-      var form = (c.formLast5 && c.formLast5.length) ? c.formLast5 : [6.5, 6.8, 6.7];
-      var sparkHtml = '<span class="rpg-sparkline">' + form.map(function (v) {
-        var ht = Math.max(4, Math.min(12, Math.round((v - 5) * 3)));
-        return '<i class="rpg-spark-bar" style="height:' + ht + 'px"></i>';
+      var form = (c.formLast5 && c.formLast5.length) ? c.formLast5 : [6.5, 6.8, 6.7, 7.0, 6.9];
+      var dotsHtml = '<span class="rpg-form-dots" title="Recent Form">' + form.slice(-5).map(function (v) {
+        var cls = v >= 7.0 ? 'is-good' : v >= 6.2 ? 'is-mid' : 'is-low';
+        return '<i class="rpg-fdot ' + cls + '"></i>';
       }).join('') + '</span>';
       var fitCls = M.fitnessClass(p.fitness);
+      var xpPct = Math.min(100, Math.round(((p.xp || 0) / Math.max(1, p.xpToNext || 100)) * 100));
+      var stats6 = [
+        ['PAC', p.pace], ['PAS', p.passing], ['DEF', p.defending],
+        ['FIN', p.finishing], ['STA', p.stamina], ['CMP', p.composure]
+      ];
+      var statBarsHtml = stats6.map(function (st) {
+        var v20 = Math.max(1, Math.min(20, Math.round(st[1] / 5)));
+        var pct = Math.min(100, Math.max(10, Math.round((v20 / 20) * 100)));
+        var tierCls = v20 >= 16 ? ' is-gold' : v20 >= 13 ? ' is-emerald' : ' is-blue';
+        return '<div class="rpg-sbar-row">' +
+          '<span class="rpg-sbar-lbl">' + st[0] + '</span>' +
+          '<div class="rpg-sbar-track"><div class="rpg-sbar-fill' + tierCls + '" style="width:' + pct + '%"></div></div>' +
+          '<span class="rpg-sbar-val">' + v20 + '</span>' +
+        '</div>';
+      }).join('');
+
+      // Subtle inline hexagonal attribute radar watermark behind stat gauges
+      var rPts = stats6.map(function (st, idx) {
+        var ang = -Math.PI / 2 + (Math.PI * 2 * idx) / 6;
+        var rr = 42 * Math.max(0.18, Math.min(1, st[1] / 100));
+        return (50 + Math.cos(ang) * rr).toFixed(1) + ',' + (50 + Math.sin(ang) * rr).toFixed(1);
+      }).join(' ');
+      var radarWatermark =
+        '<svg class="rpg-radar-watermark" viewBox="0 0 100 100" aria-hidden="true">' +
+          '<polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="none" stroke="#C9A44C" stroke-opacity="0.22" stroke-width="0.9"/>' +
+          '<polygon points="50,22 74,36 74,64 50,78 26,64 26,36" fill="none" stroke="#C9A44C" stroke-opacity="0.14" stroke-width="0.7"/>' +
+          '<polygon points="' + rPts + '" fill="rgba(201,164,76,0.18)" stroke="#C9A44C" stroke-opacity="0.55" stroke-width="1.2"/>' +
+        '</svg>';
+
+      var traitTags = (p.traits || []).slice(0, 2).map(function (tid) {
+        return M.TRAITS[tid] ? '<span class="rpg-trait-pill">' + M.TRAITS[tid].name + '</span>' : '';
+      }).join('');
+
       card.innerHTML =
-        '<canvas class="rpg-portrait-canvas" width="60" height="60"></canvas>' +
-        '<div class="rpg-pcard-info">' +
-          '<div class="rpg-pcard-top"><span class="rpg-pcard-name">#' + p.number + ' ' + p.name + '</span><span class="pos-tag pos-' + p.pos + '">' + p.pos + '</span></div>' +
-          '<span class="rpg-pcard-meta">' + p.role + ' · OVR ' + M.computePlayerOverall(p) + ((p.injuredWeeks || 0) > 0 ? ' · Out ' + p.injuredWeeks + 'w' : '') + '</span>' +
-          '<div class="rpg-pcard-bars"><span class="fit-pill ' + fitCls + '">' + Math.round(p.fitness) + '%</span><span>MOR ' + (p.morale || 80) + '</span>' + sparkHtml + '</div>' +
+        '<div class="rpg-card-header">' +
+          '<div class="rpg-card-title-col">' +
+            '<div class="rpg-card-title-wrap"><span class="rpg-pcard-num">#' + p.number + '</span><span class="rpg-pcard-name">' + p.name + '</span></div>' +
+            '<span class="rpg-pcard-meta">' + p.role + ' · ' + (p.age || 24) + 'y' + ((p.injuredWeeks || 0) > 0 ? ' · <strong style="color:#E08568">Out ' + p.injuredWeeks + 'w</strong>' : '') + '</span>' +
+          '</div>' +
+          '<span class="rarity-badge tier-' + tier.id + '">' + tier.label + '</span>' +
+        '</div>' +
+        '<div class="rpg-card-body">' +
+          '<canvas class="rpg-portrait-canvas" width="108" height="132"></canvas>' +
+          '<div class="rpg-pcard-info">' +
+            radarWatermark +
+            '<div class="rpg-stat-grid6">' + statBarsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rpg-card-footer">' +
+          '<div class="rpg-xp-mini" title="Level ' + p.level + ' XP"><div class="rpg-xp-mini-fill" style="width:' + xpPct + '%"></div></div>' +
+          '<div class="rpg-pcard-bars"><span class="fit-pill ' + fitCls + '">FIT ' + Math.round(p.fitness) + '%</span><span>MOR <strong>' + (p.morale || 80) + '</strong></span>' + dotsHtml + traitTags + '</div>' +
         '</div>';
       card.addEventListener('click', function () { openPlayerProfile(p.id); });
       grid.appendChild(card);
-      M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, { primary: userClub.primary, secondary: userClub.secondary });
+      M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, { primary: userClub.primary, secondary: userClub.secondary, pattern: userClub.pattern });
     });
 
     // Stacked League Standings & Rival DNA Cards
@@ -10784,15 +11922,16 @@ window.Meadowline = window.Meadowline || {};
   }
 
   function updateAudioButton() {
-    $('btn-toggle-audio').textContent = M.Audio.isMuted() ? 'Sound: Off' : 'Sound: On';
+    var lbl = $('audio-btn-label') || $('btn-toggle-audio');
+    if (lbl) lbl.textContent = M.Audio.isMuted() ? 'Sound: Off' : 'Sound: On';
   }
 
   function applyTheme(theme) {
     var mode = theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = mode;
     var meta = $('meta-theme-color');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F1412' : '#F3EFE6');
-    var btn = $('btn-toggle-theme');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F1D18' : '#EFE7D6');
+    var btn = $('theme-btn-label') || $('btn-toggle-theme');
     if (btn) btn.textContent = mode === 'dark' ? 'Theme: Dark' : 'Theme: Light';
     try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
     if (engine && !$('post-pane-telemetry').hidden) {
@@ -10817,7 +11956,7 @@ window.Meadowline = window.Meadowline || {};
     var mdNum = Math.min(state.matchdayIdx + 1, 10);
     var cupTie = getActiveUserCupTie();
     var userClub = M.CLUBS[0];
-    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 32);
+    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 20);
     $('season-meta').textContent = cupTie
       ? userClub.name + ' · Season ' + state.season + ' · touchline-RPG Cup (' + getCupRoundName(state.cup.roundIdx) + ')'
       : userClub.name + ' · Season ' + state.season + ' · Matchday ' + mdNum + ' of 10';
@@ -10827,11 +11966,16 @@ window.Meadowline = window.Meadowline || {};
     var table = M.computeLeagueTable(state.schedule);
     var posIdx = table.findIndex(function (r) { return r.isUser; });
     var userRow = table[posIdx];
-    $('club-record').textContent = ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
+    $('club-record').innerHTML =
+      '<svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><rect x="2.5" y="10" width="3.5" height="5" rx="0.6" fill="#C9A44C"/><rect x="7.2" y="7" width="3.6" height="8" rx="0.6" fill="#E8CE82"/><rect x="12" y="11.2" width="3.5" height="3.8" rx="0.6" fill="#C9A44C"/><polygon points="9,2.2 9.7,4 11.6,4.1 10.1,5.2 10.6,7 9,6 7.4,7 7.9,5.2 6.4,4.1 8.3,4" fill="#E8CE82"/></svg> ' +
+      ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
 
     var sp = state.manager.skillPoints;
-    $('btn-skill-tree').innerHTML =
-      'Manager L' + state.manager.level + ' <span class="sp-dot' + (sp > 0 ? '' : ' empty') + '" id="sp-badge">' + sp + ' SP</span>';
+    if ($('mgr-btn-label')) $('mgr-btn-label').textContent = 'Manager L' + state.manager.level;
+    if ($('sp-badge')) {
+      $('sp-badge').textContent = sp + ' SP';
+      $('sp-badge').className = 'sp-dot' + (sp > 0 ? '' : ' empty');
+    }
     updateAudioButton();
   }
 
@@ -10991,13 +12135,31 @@ window.Meadowline = window.Meadowline || {};
       '<div class="trophy-box"><span class="trophy-count">' + tr.cupTitles.length + '</span><span class="trophy-title">touchline-RPG Cups</span><span class="trophy-seasons">' + fmtSeasons(tr.cupTitles) + '</span></div>' +
       '<div class="trophy-box"><span class="trophy-count">' + tr.managerAwards.length + '</span><span class="trophy-title">Manager of the Season</span><span class="trophy-seasons">' + fmtSeasons(tr.managerAwards) + '</span></div>';
 
+    // All-Time Club Records Strip
+    var atr = hof.allTimeRecords || { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+    var allPlayersByGoals = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.goals) || 0) - ((a.career && a.career.goals) || 0); });
+    var allPlayersByAssists = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.assists) || 0) - ((a.career && a.career.assists) || 0); });
+    var topG = allPlayersByGoals[0], topA = allPlayersByAssists[0];
+    if ($('hof-alltime-bar')) {
+      $('hof-alltime-bar').innerHTML =
+        '<div class="fin-chip">All-Time Record<strong>' + atr.wins + 'W-' + atr.draws + 'D-' + atr.losses + 'L</strong></div>' +
+        '<div class="fin-chip">All-Time GF/GA<strong>' + atr.gf + ' / ' + atr.ga + '</strong></div>' +
+        '<div class="fin-chip">Best Season<strong>' + (atr.bestPtsSeason ? (atr.bestPts + ' pts (S' + atr.bestPtsSeason + ')') : '—') + '</strong></div>' +
+        '<div class="fin-chip">All-Time Scorer<strong>' + (topG && topG.career && topG.career.goals ? (topG.name + ' (' + topG.career.goals + 'G)') : '—') + '</strong></div>' +
+        '<div class="fin-chip">All-Time Playmaker<strong>' + (topA && topA.career && topA.career.assists ? (topA.name + ' (' + topA.career.assists + 'A)') : '—') + '</strong></div>';
+    }
+
     var tbody = $('hof-ledger-tbody');
     tbody.innerHTML = '';
     if (!hof.seasonLedger || !hof.seasonLedger.length) {
       tbody.innerHTML = '<tr><td colspan="6" style="color:var(--slate-500)">Complete Matchday 10 to record your first season in the Club Ledger.</td></tr>';
+      if ($('hof-season-archive')) $('hof-season-archive').hidden = true;
     } else {
       hof.seasonLedger.forEach(function (row) {
         var trEl = document.createElement('tr');
+        trEl.className = 'hof-ledger-row';
+        trEl.dataset.season = String(row.season);
+        trEl.title = 'Click to inspect Season ' + row.season + ' full league table, awards & squad stats';
         trEl.innerHTML =
           '<td><strong>S' + row.season + '</strong></td>' +
           '<td>' + ordinal(row.finish) + ' (' + row.pts + ' pts)</td>' +
@@ -11005,6 +12167,11 @@ window.Meadowline = window.Meadowline || {};
           '<td>' + row.gfGa + '</td>' +
           '<td>' + row.cupResult + '</td>' +
           '<td>' + row.topScorer + '</td>';
+        trEl.addEventListener('click', function () {
+          M.Audio.playClick();
+          tbody.querySelectorAll('.hof-ledger-row').forEach(function (r) { r.classList.toggle('active', r === trEl); });
+          renderSeasonArchiveDetail(row.season);
+        });
         tbody.appendChild(trEl);
       });
     }
@@ -11028,6 +12195,45 @@ window.Meadowline = window.Meadowline || {};
         legGrid.appendChild(card);
       });
     }
+  }
+
+  function renderSeasonArchiveDetail(seasonNum) {
+    var box = $('hof-season-archive');
+    if (!box || !state.hallOfFame || !Array.isArray(state.hallOfFame.seasonArchives)) return;
+    var arch = state.hallOfFame.seasonArchives.find(function (a) { return a.season === seasonNum; });
+    if (!arch) {
+      box.hidden = false;
+      box.innerHTML = '<span class="player-role">Detailed table &amp; squad stats archive was not saved for Season ' + seasonNum + '.</span>';
+      return;
+    }
+
+    var aw = arch.awards || {};
+    var awardsHtml =
+      '<div class="archive-awards-row">' +
+      (aw.goldenBoot ? '<span class="award-pill">★ Golden Boot: ' + aw.goldenBoot.name + ' (' + aw.goldenBoot.goals + 'G)</span>' : '') +
+      (aw.playmaker ? '<span class="award-pill">★ Playmaker: ' + aw.playmaker.name + ' (' + aw.playmaker.assists + 'A)</span>' : '') +
+      (aw.goldenGlove ? '<span class="award-pill">★ Golden Glove: ' + aw.goldenGlove.name + ' (' + aw.goldenGlove.cleanSheets + ' CS)</span>' : '') +
+      (aw.managerOfSeason ? '<span class="award-pill">★ Manager: ' + aw.managerOfSeason.clubName + '</span>' : '') +
+      '</div>';
+
+    var tblRows = (arch.table || []).map(function (r, idx) {
+      return '<tr' + (r.isUser ? ' class="user-club-row"' : '') + '><td>' + (idx + 1) + '</td><td>' + r.name + '</td><td>' + r.mp + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td class="pts-cell">' + r.pts + '</td></tr>';
+    }).join('');
+
+    var topPlayers = (arch.playerStats || []).filter(function (p) { return p.apps > 0; }).slice(0, 8).map(function (p) {
+      return '<div class="archive-player-chip"><span><strong>' + p.name + '</strong> (' + p.pos + ')</span><span>' + p.apps + 'A · ' + p.goals + 'G/' + p.assists + 'A · ' + (p.avgRating ? p.avgRating.toFixed(1) : '—') + '</span></div>';
+    }).join('');
+
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="archive-detail-head"><strong>Season ' + arch.season + ' Complete Archive · Cup: ' + (arch.cupChampionName || arch.cupResult || '—') + '</strong>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="btn-close-archive-detail">Hide</button></div>' +
+      awardsHtml +
+      '<div class="table-wrap"><table class="league-table"><thead><tr><th>#</th><th>Club</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>PTS</th></tr></thead><tbody>' + tblRows + '</tbody></table></div>' +
+      '<div><span class="eyebrow">Squad Season Statistics (Top Contributors)</span><div class="archive-players-grid">' + (topPlayers || '<span class="player-role">No match appearances recorded.</span>') + '</div></div>';
+
+    var closeBtn = $('btn-close-archive-detail');
+    if (closeBtn) closeBtn.addEventListener('click', function () { box.hidden = true; });
   }
 
   function unlockPerk(perkId) {
@@ -11633,7 +12839,7 @@ window.Meadowline = window.Meadowline || {};
     $('profile-xp-bar').style.width = Math.min(100, Math.round((p.xp / p.xpToNext) * 100)) + '%';
 
     var club = M.CLUBS[0];
-    M.drawKitPreview($('profile-kit-canvas'), { primary: club.primary, secondary: club.secondary, pattern: club.pattern });
+    M.drawPlayerPortrait($('profile-kit-canvas'), p, { primary: club.primary, secondary: club.secondary, pattern: club.pattern });
     M.renderPlayerRadar($('profile-radar-canvas'), p);
 
     $('profile-ledger').innerHTML =
@@ -11682,6 +12888,20 @@ window.Meadowline = window.Meadowline || {};
         }).join('')
       : '<span class="player-role">Start matches alongside teammates to build links.</span>';
 
+    var histEl = $('profile-season-history');
+    if (histEl) {
+      var histRows = (p.seasonHistory || []).slice();
+      var curS = p.seasonStats || {};
+      if (curS.apps > 0) {
+        histRows.push({ season: state.season, apps: curS.apps, goals: curS.goals || 0, assists: curS.assists || 0, avgRating: curS.avgRating || 0, current: true });
+      }
+      histEl.innerHTML = histRows.length
+        ? histRows.map(function (h) {
+            return '<div class="season-log-line"><span>Season ' + h.season + (h.current ? ' (Live)' : '') + '</span><span>' + h.apps + ' Apps · ' + h.goals + 'G / ' + h.assists + 'A · ' + (h.avgRating ? h.avgRating.toFixed(1) : '—') + ' Rat</span></div>';
+          }).join('')
+        : '<span class="player-role">No completed season stats yet.</span>';
+    }
+
     $('profile-injury-log').textContent = (c.injuryHistory && c.injuryHistory.length)
       ? c.injuryHistory.slice(-3).map(function (inj) { return 'MD ' + inj.week + ': ' + inj.type; }).join(' · ')
       : 'Clean bill of health this season.';
@@ -11706,6 +12926,21 @@ window.Meadowline = window.Meadowline || {};
     var scope = $('an-scope').value;
     var xAxis = $('an-x-axis').value;
     var yAxis = $('an-y-axis').value;
+
+    // Populate multi-season filter dropdown dynamically from recorded snapshots
+    var sfEl = $('an-season-filter');
+    var allSnaps = state.analytics || [];
+    if (sfEl) {
+      var prevVal = sfEl.value || 'all';
+      var seasonsMap = {};
+      allSnaps.forEach(function (s) { seasonsMap[s.season || 1] = true; });
+      seasonsMap[state.season || 1] = true;
+      var sList = Object.keys(seasonsMap).map(Number).sort(function (a, b) { return a - b; });
+      sfEl.innerHTML = '<option value="all">Season: All Seasons (' + sList.length + ')</option>' +
+        sList.map(function (sn) { return '<option value="' + sn + '">Season ' + sn + '</option>'; }).join('');
+      if (prevVal === 'all' || sList.indexOf(Number(prevVal)) !== -1) sfEl.value = prevVal;
+    }
+    var seasonFilter = sfEl ? sfEl.value : 'all';
     var pBar = $('an-player-bar');
     pBar.hidden = scope !== 'players';
 
@@ -11729,7 +12964,9 @@ window.Meadowline = window.Meadowline || {};
       });
     }
 
-    var snaps = state.analytics || [];
+    var snaps = seasonFilter === 'all'
+      ? allSnaps
+      : allSnaps.filter(function (s) { return String(s.season || 1) === String(seasonFilter); });
     var series = [];
     var invertY = yAxis === 'leaguePos';
 
@@ -12922,6 +14159,22 @@ window.Meadowline = window.Meadowline || {};
         p.career.xgTotal = Number(((p.career.xgTotal || 0) + (r.goals ? Math.max(0.35, r.goals * 0.72) : 0.08)).toFixed(2));
         p.career.ratingSum += r.rating;
         p.career.avgRating = Number((p.career.ratingSum / p.career.apps).toFixed(2));
+
+        // Update current-season stats alongside cumulative all-time career stats
+        if (!p.seasonStats) p.seasonStats = M.createEmptySeasonStats();
+        p.seasonStats.apps += 1;
+        p.seasonStats.minutes += (r.minutes || 0);
+        p.seasonStats.goals += (r.goals || 0);
+        p.seasonStats.assists += (r.assists || 0);
+        p.seasonStats.tackles += (r.tackles || 0);
+        p.seasonStats.keyPasses += (r.keyPasses || 0);
+        if (p.pos === 'GK' || p.pos === 'DEF') {
+          if (engine.score.away === 0 && r.minutes >= 60) p.seasonStats.cleanSheets = (p.seasonStats.cleanSheets || 0) + 1;
+          p.seasonStats.goalsConceded = (p.seasonStats.goalsConceded || 0) + engine.score.away;
+        }
+        p.seasonStats.xgTotal = Number(((p.seasonStats.xgTotal || 0) + (r.goals ? Math.max(0.35, r.goals * 0.72) : 0.08)).toFixed(2));
+        p.seasonStats.ratingSum += r.rating;
+        p.seasonStats.avgRating = Number((p.seasonStats.ratingSum / p.seasonStats.apps).toFixed(2));
         p.career.formLast5.push(r.rating);
         if (p.career.formLast5.length > 5) p.career.formLast5.shift();
         snapRatings[p.id] = { rating: r.rating, fit: Math.round(r.finalFitness), ovr: M.computePlayerOverall(p) };
@@ -13139,8 +14392,8 @@ window.Meadowline = window.Meadowline || {};
     if (state.cup && state.cup.champion === M.USER_CLUB_ID && hof.trophies.cupTitles.indexOf(state.season) === -1) hof.trophies.cupTitles.push(state.season);
     if (awards.managerOfSeason && awards.managerOfSeason.isUser && hof.trophies.managerAwards.indexOf(state.season) === -1) hof.trophies.managerAwards.push(state.season);
 
-    var topUserScorer = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.goals) || 0) - ((a.career && a.career.goals) || 0); })[0];
-    var topScorerStr = topUserScorer ? (topUserScorer.name + ' (' + ((topUserScorer.career && topUserScorer.career.goals) || 0) + 'G)') : '—';
+    var topUserScorer = state.roster.slice().sort(function (a, b) { return ((b.seasonStats && b.seasonStats.goals) || 0) - ((a.seasonStats && a.seasonStats.goals) || 0); })[0];
+    var topScorerStr = topUserScorer ? (topUserScorer.name + ' (' + ((topUserScorer.seasonStats && topUserScorer.seasonStats.goals) || 0) + 'G)') : '—';
     if (!hof.seasonLedger.some(function (row) { return row.season === state.season; })) {
       hof.seasonLedger.push({
         season: state.season,
@@ -13150,6 +14403,57 @@ window.Meadowline = window.Meadowline || {};
         gfGa: userRow.gf + '/' + userRow.ga,
         cupResult: getUserCupResultLabel(),
         topScorer: topScorerStr
+      });
+
+      // Archive full multi-season record (final 6-club table, awards, cup champion, and per-player season stats)
+      if (!Array.isArray(hof.seasonArchives)) hof.seasonArchives = [];
+      if (!hof.allTimeRecords) hof.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+      var atr = hof.allTimeRecords;
+      atr.matches += (userRow.mp || 10);
+      atr.wins += (userRow.w || 0);
+      atr.draws += (userRow.d || 0);
+      atr.losses += (userRow.l || 0);
+      atr.gf += (userRow.gf || 0);
+      atr.ga += (userRow.ga || 0);
+      if ((userRow.pts || 0) > (atr.bestPts || 0)) {
+        atr.bestPts = userRow.pts || 0;
+        atr.bestPtsSeason = state.season;
+      }
+
+      var cupChampClub = (state.cup && state.cup.champion) ? M.getClubById(state.cup.champion) : null;
+      var squadSeasonSnap = state.roster.map(function (p) {
+        var ss = p.seasonStats || M.createEmptySeasonStats();
+        return {
+          id: p.id, name: p.name, pos: p.pos,
+          apps: ss.apps || 0, minutes: ss.minutes || 0,
+          goals: ss.goals || 0, assists: ss.assists || 0,
+          avgRating: ss.avgRating || 0
+        };
+      }).sort(function (a, b) { return b.avgRating - a.avgRating || b.goals - a.goals; });
+
+      hof.seasonArchives.push({
+        season: state.season,
+        table: table.map(function (r) { return Object.assign({}, r); }),
+        cupResult: getUserCupResultLabel(),
+        cupChampionName: cupChampClub ? cupChampClub.name : getUserCupResultLabel(),
+        awards: awards,
+        playerStats: squadSeasonSnap
+      });
+
+      // Record per-season log on every player's permanent seasonHistory
+      state.roster.forEach(function (p) {
+        if (!Array.isArray(p.seasonHistory)) p.seasonHistory = [];
+        var ss = p.seasonStats || {};
+        if ((ss.apps || 0) > 0 && !p.seasonHistory.some(function (h) { return h.season === state.season; })) {
+          p.seasonHistory.push({
+            season: state.season,
+            apps: ss.apps || 0,
+            minutes: ss.minutes || 0,
+            goals: ss.goals || 0,
+            assists: ss.assists || 0,
+            avgRating: ss.avgRating || 0
+          });
+        }
       });
     }
     state.roster.forEach(function (p) {
@@ -13294,6 +14598,8 @@ window.Meadowline = window.Meadowline || {};
       p.fitness = 96; p.injuredWeeks = 0; p.benchedStreak = 0;
       if (typeof p.age === 'number') { p.age += 1; p.isYouth = p.age <= 21; }
       if (p.career) p.career.seasonsPlayed = (p.career.seasonsPlayed || 1) + 1;
+      // Reset per-season stats for the new campaign while preserving all-time career & seasonHistory
+      p.seasonStats = M.createEmptySeasonStats();
     });
     autoPickBestXI();
     saveState();
@@ -13432,7 +14738,7 @@ window.Meadowline = window.Meadowline || {};
     $('btn-open-analytics').addEventListener('click', openAnalyticsModal);
     $('btn-close-analytics').addEventListener('click', function () { $('analytics-modal').hidden = true; });
     $('analytics-modal').addEventListener('click', function (e) { if (e.target === $('analytics-modal')) $('analytics-modal').hidden = true; });
-    ['an-chart-type', 'an-scope', 'an-x-axis', 'an-y-axis'].forEach(function (id) {
+    ['an-season-filter', 'an-chart-type', 'an-scope', 'an-x-axis', 'an-y-axis'].forEach(function (id) {
       $(id).addEventListener('change', renderAnalyticsUI);
     });
     $('analytics-canvas').addEventListener('mousemove', function (e) {

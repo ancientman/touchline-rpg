@@ -119,6 +119,10 @@
             state.transferMarket = M.generateTransferMarket(state.season || 1, 'init');
           }
           if (!state.hallOfFame) state.hallOfFame = M.createInitialHallOfFame();
+          if (!Array.isArray(state.hallOfFame.seasonArchives)) state.hallOfFame.seasonArchives = [];
+          if (!state.hallOfFame.allTimeRecords) {
+            state.hallOfFame.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+          }
           if (!state.currentWeather) state.currentWeather = M.pickMatchWeather(state.season * 10 + state.matchdayIdx);
           return;
         }
@@ -376,25 +380,71 @@
       $('rpg-squad-eyebrow').textContent = state.roster.length + '-Player Squad · Showing ' + list.length + ' · Tap any portrait for Character Sheet';
     }
     list.forEach(function (p) {
+      var tier = M.getPlayerRarityTier ? M.getPlayerRarityTier(p) : { id: 'blue', label: 'UNCOMMON' };
       var card = document.createElement('div');
-      card.className = 'rpg-player-card';
+      card.className = 'rpg-player-card tier-' + tier.id;
       var c = p.career || {};
-      var form = (c.formLast5 && c.formLast5.length) ? c.formLast5 : [6.5, 6.8, 6.7];
-      var sparkHtml = '<span class="rpg-sparkline">' + form.map(function (v) {
-        var ht = Math.max(4, Math.min(12, Math.round((v - 5) * 3)));
-        return '<i class="rpg-spark-bar" style="height:' + ht + 'px"></i>';
+      var form = (c.formLast5 && c.formLast5.length) ? c.formLast5 : [6.5, 6.8, 6.7, 7.0, 6.9];
+      var dotsHtml = '<span class="rpg-form-dots" title="Recent Form">' + form.slice(-5).map(function (v) {
+        var cls = v >= 7.0 ? 'is-good' : v >= 6.2 ? 'is-mid' : 'is-low';
+        return '<i class="rpg-fdot ' + cls + '"></i>';
       }).join('') + '</span>';
       var fitCls = M.fitnessClass(p.fitness);
+      var xpPct = Math.min(100, Math.round(((p.xp || 0) / Math.max(1, p.xpToNext || 100)) * 100));
+      var stats6 = [
+        ['PAC', p.pace], ['PAS', p.passing], ['DEF', p.defending],
+        ['FIN', p.finishing], ['STA', p.stamina], ['CMP', p.composure]
+      ];
+      var statBarsHtml = stats6.map(function (st) {
+        var v20 = Math.max(1, Math.min(20, Math.round(st[1] / 5)));
+        var pct = Math.min(100, Math.max(10, Math.round((v20 / 20) * 100)));
+        var tierCls = v20 >= 16 ? ' is-gold' : v20 >= 13 ? ' is-emerald' : ' is-blue';
+        return '<div class="rpg-sbar-row">' +
+          '<span class="rpg-sbar-lbl">' + st[0] + '</span>' +
+          '<div class="rpg-sbar-track"><div class="rpg-sbar-fill' + tierCls + '" style="width:' + pct + '%"></div></div>' +
+          '<span class="rpg-sbar-val">' + v20 + '</span>' +
+        '</div>';
+      }).join('');
+
+      // Subtle inline hexagonal attribute radar watermark behind stat gauges
+      var rPts = stats6.map(function (st, idx) {
+        var ang = -Math.PI / 2 + (Math.PI * 2 * idx) / 6;
+        var rr = 42 * Math.max(0.18, Math.min(1, st[1] / 100));
+        return (50 + Math.cos(ang) * rr).toFixed(1) + ',' + (50 + Math.sin(ang) * rr).toFixed(1);
+      }).join(' ');
+      var radarWatermark =
+        '<svg class="rpg-radar-watermark" viewBox="0 0 100 100" aria-hidden="true">' +
+          '<polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="none" stroke="#C9A44C" stroke-opacity="0.22" stroke-width="0.9"/>' +
+          '<polygon points="50,22 74,36 74,64 50,78 26,64 26,36" fill="none" stroke="#C9A44C" stroke-opacity="0.14" stroke-width="0.7"/>' +
+          '<polygon points="' + rPts + '" fill="rgba(201,164,76,0.18)" stroke="#C9A44C" stroke-opacity="0.55" stroke-width="1.2"/>' +
+        '</svg>';
+
+      var traitTags = (p.traits || []).slice(0, 2).map(function (tid) {
+        return M.TRAITS[tid] ? '<span class="rpg-trait-pill">' + M.TRAITS[tid].name + '</span>' : '';
+      }).join('');
+
       card.innerHTML =
-        '<canvas class="rpg-portrait-canvas" width="60" height="60"></canvas>' +
-        '<div class="rpg-pcard-info">' +
-          '<div class="rpg-pcard-top"><span class="rpg-pcard-name">#' + p.number + ' ' + p.name + '</span><span class="pos-tag pos-' + p.pos + '">' + p.pos + '</span></div>' +
-          '<span class="rpg-pcard-meta">' + p.role + ' · OVR ' + M.computePlayerOverall(p) + ((p.injuredWeeks || 0) > 0 ? ' · Out ' + p.injuredWeeks + 'w' : '') + '</span>' +
-          '<div class="rpg-pcard-bars"><span class="fit-pill ' + fitCls + '">' + Math.round(p.fitness) + '%</span><span>MOR ' + (p.morale || 80) + '</span>' + sparkHtml + '</div>' +
+        '<div class="rpg-card-header">' +
+          '<div class="rpg-card-title-col">' +
+            '<div class="rpg-card-title-wrap"><span class="rpg-pcard-num">#' + p.number + '</span><span class="rpg-pcard-name">' + p.name + '</span></div>' +
+            '<span class="rpg-pcard-meta">' + p.role + ' · ' + (p.age || 24) + 'y' + ((p.injuredWeeks || 0) > 0 ? ' · <strong style="color:#E08568">Out ' + p.injuredWeeks + 'w</strong>' : '') + '</span>' +
+          '</div>' +
+          '<span class="rarity-badge tier-' + tier.id + '">' + tier.label + '</span>' +
+        '</div>' +
+        '<div class="rpg-card-body">' +
+          '<canvas class="rpg-portrait-canvas" width="108" height="132"></canvas>' +
+          '<div class="rpg-pcard-info">' +
+            radarWatermark +
+            '<div class="rpg-stat-grid6">' + statBarsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rpg-card-footer">' +
+          '<div class="rpg-xp-mini" title="Level ' + p.level + ' XP"><div class="rpg-xp-mini-fill" style="width:' + xpPct + '%"></div></div>' +
+          '<div class="rpg-pcard-bars"><span class="fit-pill ' + fitCls + '">FIT ' + Math.round(p.fitness) + '%</span><span>MOR <strong>' + (p.morale || 80) + '</strong></span>' + dotsHtml + traitTags + '</div>' +
         '</div>';
       card.addEventListener('click', function () { openPlayerProfile(p.id); });
       grid.appendChild(card);
-      M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, { primary: userClub.primary, secondary: userClub.secondary });
+      M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, { primary: userClub.primary, secondary: userClub.secondary, pattern: userClub.pattern });
     });
 
     // Stacked League Standings & Rival DNA Cards
@@ -477,15 +527,16 @@
   }
 
   function updateAudioButton() {
-    $('btn-toggle-audio').textContent = M.Audio.isMuted() ? 'Sound: Off' : 'Sound: On';
+    var lbl = $('audio-btn-label') || $('btn-toggle-audio');
+    if (lbl) lbl.textContent = M.Audio.isMuted() ? 'Sound: Off' : 'Sound: On';
   }
 
   function applyTheme(theme) {
     var mode = theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = mode;
     var meta = $('meta-theme-color');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F1412' : '#F3EFE6');
-    var btn = $('btn-toggle-theme');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F1D18' : '#EFE7D6');
+    var btn = $('theme-btn-label') || $('btn-toggle-theme');
     if (btn) btn.textContent = mode === 'dark' ? 'Theme: Dark' : 'Theme: Light';
     try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
     if (engine && !$('post-pane-telemetry').hidden) {
@@ -510,7 +561,7 @@
     var mdNum = Math.min(state.matchdayIdx + 1, 10);
     var cupTie = getActiveUserCupTie();
     var userClub = M.CLUBS[0];
-    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 32);
+    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 20);
     $('season-meta').textContent = cupTie
       ? userClub.name + ' · Season ' + state.season + ' · touchline-RPG Cup (' + getCupRoundName(state.cup.roundIdx) + ')'
       : userClub.name + ' · Season ' + state.season + ' · Matchday ' + mdNum + ' of 10';
@@ -520,11 +571,16 @@
     var table = M.computeLeagueTable(state.schedule);
     var posIdx = table.findIndex(function (r) { return r.isUser; });
     var userRow = table[posIdx];
-    $('club-record').textContent = ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
+    $('club-record').innerHTML =
+      '<svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><rect x="2.5" y="10" width="3.5" height="5" rx="0.6" fill="#C9A44C"/><rect x="7.2" y="7" width="3.6" height="8" rx="0.6" fill="#E8CE82"/><rect x="12" y="11.2" width="3.5" height="3.8" rx="0.6" fill="#C9A44C"/><polygon points="9,2.2 9.7,4 11.6,4.1 10.1,5.2 10.6,7 9,6 7.4,7 7.9,5.2 6.4,4.1 8.3,4" fill="#E8CE82"/></svg> ' +
+      ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
 
     var sp = state.manager.skillPoints;
-    $('btn-skill-tree').innerHTML =
-      'Manager L' + state.manager.level + ' <span class="sp-dot' + (sp > 0 ? '' : ' empty') + '" id="sp-badge">' + sp + ' SP</span>';
+    if ($('mgr-btn-label')) $('mgr-btn-label').textContent = 'Manager L' + state.manager.level;
+    if ($('sp-badge')) {
+      $('sp-badge').textContent = sp + ' SP';
+      $('sp-badge').className = 'sp-dot' + (sp > 0 ? '' : ' empty');
+    }
     updateAudioButton();
   }
 
@@ -684,13 +740,31 @@
       '<div class="trophy-box"><span class="trophy-count">' + tr.cupTitles.length + '</span><span class="trophy-title">touchline-RPG Cups</span><span class="trophy-seasons">' + fmtSeasons(tr.cupTitles) + '</span></div>' +
       '<div class="trophy-box"><span class="trophy-count">' + tr.managerAwards.length + '</span><span class="trophy-title">Manager of the Season</span><span class="trophy-seasons">' + fmtSeasons(tr.managerAwards) + '</span></div>';
 
+    // All-Time Club Records Strip
+    var atr = hof.allTimeRecords || { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+    var allPlayersByGoals = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.goals) || 0) - ((a.career && a.career.goals) || 0); });
+    var allPlayersByAssists = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.assists) || 0) - ((a.career && a.career.assists) || 0); });
+    var topG = allPlayersByGoals[0], topA = allPlayersByAssists[0];
+    if ($('hof-alltime-bar')) {
+      $('hof-alltime-bar').innerHTML =
+        '<div class="fin-chip">All-Time Record<strong>' + atr.wins + 'W-' + atr.draws + 'D-' + atr.losses + 'L</strong></div>' +
+        '<div class="fin-chip">All-Time GF/GA<strong>' + atr.gf + ' / ' + atr.ga + '</strong></div>' +
+        '<div class="fin-chip">Best Season<strong>' + (atr.bestPtsSeason ? (atr.bestPts + ' pts (S' + atr.bestPtsSeason + ')') : '—') + '</strong></div>' +
+        '<div class="fin-chip">All-Time Scorer<strong>' + (topG && topG.career && topG.career.goals ? (topG.name + ' (' + topG.career.goals + 'G)') : '—') + '</strong></div>' +
+        '<div class="fin-chip">All-Time Playmaker<strong>' + (topA && topA.career && topA.career.assists ? (topA.name + ' (' + topA.career.assists + 'A)') : '—') + '</strong></div>';
+    }
+
     var tbody = $('hof-ledger-tbody');
     tbody.innerHTML = '';
     if (!hof.seasonLedger || !hof.seasonLedger.length) {
       tbody.innerHTML = '<tr><td colspan="6" style="color:var(--slate-500)">Complete Matchday 10 to record your first season in the Club Ledger.</td></tr>';
+      if ($('hof-season-archive')) $('hof-season-archive').hidden = true;
     } else {
       hof.seasonLedger.forEach(function (row) {
         var trEl = document.createElement('tr');
+        trEl.className = 'hof-ledger-row';
+        trEl.dataset.season = String(row.season);
+        trEl.title = 'Click to inspect Season ' + row.season + ' full league table, awards & squad stats';
         trEl.innerHTML =
           '<td><strong>S' + row.season + '</strong></td>' +
           '<td>' + ordinal(row.finish) + ' (' + row.pts + ' pts)</td>' +
@@ -698,6 +772,11 @@
           '<td>' + row.gfGa + '</td>' +
           '<td>' + row.cupResult + '</td>' +
           '<td>' + row.topScorer + '</td>';
+        trEl.addEventListener('click', function () {
+          M.Audio.playClick();
+          tbody.querySelectorAll('.hof-ledger-row').forEach(function (r) { r.classList.toggle('active', r === trEl); });
+          renderSeasonArchiveDetail(row.season);
+        });
         tbody.appendChild(trEl);
       });
     }
@@ -721,6 +800,45 @@
         legGrid.appendChild(card);
       });
     }
+  }
+
+  function renderSeasonArchiveDetail(seasonNum) {
+    var box = $('hof-season-archive');
+    if (!box || !state.hallOfFame || !Array.isArray(state.hallOfFame.seasonArchives)) return;
+    var arch = state.hallOfFame.seasonArchives.find(function (a) { return a.season === seasonNum; });
+    if (!arch) {
+      box.hidden = false;
+      box.innerHTML = '<span class="player-role">Detailed table &amp; squad stats archive was not saved for Season ' + seasonNum + '.</span>';
+      return;
+    }
+
+    var aw = arch.awards || {};
+    var awardsHtml =
+      '<div class="archive-awards-row">' +
+      (aw.goldenBoot ? '<span class="award-pill">★ Golden Boot: ' + aw.goldenBoot.name + ' (' + aw.goldenBoot.goals + 'G)</span>' : '') +
+      (aw.playmaker ? '<span class="award-pill">★ Playmaker: ' + aw.playmaker.name + ' (' + aw.playmaker.assists + 'A)</span>' : '') +
+      (aw.goldenGlove ? '<span class="award-pill">★ Golden Glove: ' + aw.goldenGlove.name + ' (' + aw.goldenGlove.cleanSheets + ' CS)</span>' : '') +
+      (aw.managerOfSeason ? '<span class="award-pill">★ Manager: ' + aw.managerOfSeason.clubName + '</span>' : '') +
+      '</div>';
+
+    var tblRows = (arch.table || []).map(function (r, idx) {
+      return '<tr' + (r.isUser ? ' class="user-club-row"' : '') + '><td>' + (idx + 1) + '</td><td>' + r.name + '</td><td>' + r.mp + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td class="pts-cell">' + r.pts + '</td></tr>';
+    }).join('');
+
+    var topPlayers = (arch.playerStats || []).filter(function (p) { return p.apps > 0; }).slice(0, 8).map(function (p) {
+      return '<div class="archive-player-chip"><span><strong>' + p.name + '</strong> (' + p.pos + ')</span><span>' + p.apps + 'A · ' + p.goals + 'G/' + p.assists + 'A · ' + (p.avgRating ? p.avgRating.toFixed(1) : '—') + '</span></div>';
+    }).join('');
+
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="archive-detail-head"><strong>Season ' + arch.season + ' Complete Archive · Cup: ' + (arch.cupChampionName || arch.cupResult || '—') + '</strong>' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="btn-close-archive-detail">Hide</button></div>' +
+      awardsHtml +
+      '<div class="table-wrap"><table class="league-table"><thead><tr><th>#</th><th>Club</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>PTS</th></tr></thead><tbody>' + tblRows + '</tbody></table></div>' +
+      '<div><span class="eyebrow">Squad Season Statistics (Top Contributors)</span><div class="archive-players-grid">' + (topPlayers || '<span class="player-role">No match appearances recorded.</span>') + '</div></div>';
+
+    var closeBtn = $('btn-close-archive-detail');
+    if (closeBtn) closeBtn.addEventListener('click', function () { box.hidden = true; });
   }
 
   function unlockPerk(perkId) {
@@ -1326,7 +1444,7 @@
     $('profile-xp-bar').style.width = Math.min(100, Math.round((p.xp / p.xpToNext) * 100)) + '%';
 
     var club = M.CLUBS[0];
-    M.drawKitPreview($('profile-kit-canvas'), { primary: club.primary, secondary: club.secondary, pattern: club.pattern });
+    M.drawPlayerPortrait($('profile-kit-canvas'), p, { primary: club.primary, secondary: club.secondary, pattern: club.pattern });
     M.renderPlayerRadar($('profile-radar-canvas'), p);
 
     $('profile-ledger').innerHTML =
@@ -1375,6 +1493,20 @@
         }).join('')
       : '<span class="player-role">Start matches alongside teammates to build links.</span>';
 
+    var histEl = $('profile-season-history');
+    if (histEl) {
+      var histRows = (p.seasonHistory || []).slice();
+      var curS = p.seasonStats || {};
+      if (curS.apps > 0) {
+        histRows.push({ season: state.season, apps: curS.apps, goals: curS.goals || 0, assists: curS.assists || 0, avgRating: curS.avgRating || 0, current: true });
+      }
+      histEl.innerHTML = histRows.length
+        ? histRows.map(function (h) {
+            return '<div class="season-log-line"><span>Season ' + h.season + (h.current ? ' (Live)' : '') + '</span><span>' + h.apps + ' Apps · ' + h.goals + 'G / ' + h.assists + 'A · ' + (h.avgRating ? h.avgRating.toFixed(1) : '—') + ' Rat</span></div>';
+          }).join('')
+        : '<span class="player-role">No completed season stats yet.</span>';
+    }
+
     $('profile-injury-log').textContent = (c.injuryHistory && c.injuryHistory.length)
       ? c.injuryHistory.slice(-3).map(function (inj) { return 'MD ' + inj.week + ': ' + inj.type; }).join(' · ')
       : 'Clean bill of health this season.';
@@ -1399,6 +1531,21 @@
     var scope = $('an-scope').value;
     var xAxis = $('an-x-axis').value;
     var yAxis = $('an-y-axis').value;
+
+    // Populate multi-season filter dropdown dynamically from recorded snapshots
+    var sfEl = $('an-season-filter');
+    var allSnaps = state.analytics || [];
+    if (sfEl) {
+      var prevVal = sfEl.value || 'all';
+      var seasonsMap = {};
+      allSnaps.forEach(function (s) { seasonsMap[s.season || 1] = true; });
+      seasonsMap[state.season || 1] = true;
+      var sList = Object.keys(seasonsMap).map(Number).sort(function (a, b) { return a - b; });
+      sfEl.innerHTML = '<option value="all">Season: All Seasons (' + sList.length + ')</option>' +
+        sList.map(function (sn) { return '<option value="' + sn + '">Season ' + sn + '</option>'; }).join('');
+      if (prevVal === 'all' || sList.indexOf(Number(prevVal)) !== -1) sfEl.value = prevVal;
+    }
+    var seasonFilter = sfEl ? sfEl.value : 'all';
     var pBar = $('an-player-bar');
     pBar.hidden = scope !== 'players';
 
@@ -1422,7 +1569,9 @@
       });
     }
 
-    var snaps = state.analytics || [];
+    var snaps = seasonFilter === 'all'
+      ? allSnaps
+      : allSnaps.filter(function (s) { return String(s.season || 1) === String(seasonFilter); });
     var series = [];
     var invertY = yAxis === 'leaguePos';
 
@@ -2615,6 +2764,22 @@
         p.career.xgTotal = Number(((p.career.xgTotal || 0) + (r.goals ? Math.max(0.35, r.goals * 0.72) : 0.08)).toFixed(2));
         p.career.ratingSum += r.rating;
         p.career.avgRating = Number((p.career.ratingSum / p.career.apps).toFixed(2));
+
+        // Update current-season stats alongside cumulative all-time career stats
+        if (!p.seasonStats) p.seasonStats = M.createEmptySeasonStats();
+        p.seasonStats.apps += 1;
+        p.seasonStats.minutes += (r.minutes || 0);
+        p.seasonStats.goals += (r.goals || 0);
+        p.seasonStats.assists += (r.assists || 0);
+        p.seasonStats.tackles += (r.tackles || 0);
+        p.seasonStats.keyPasses += (r.keyPasses || 0);
+        if (p.pos === 'GK' || p.pos === 'DEF') {
+          if (engine.score.away === 0 && r.minutes >= 60) p.seasonStats.cleanSheets = (p.seasonStats.cleanSheets || 0) + 1;
+          p.seasonStats.goalsConceded = (p.seasonStats.goalsConceded || 0) + engine.score.away;
+        }
+        p.seasonStats.xgTotal = Number(((p.seasonStats.xgTotal || 0) + (r.goals ? Math.max(0.35, r.goals * 0.72) : 0.08)).toFixed(2));
+        p.seasonStats.ratingSum += r.rating;
+        p.seasonStats.avgRating = Number((p.seasonStats.ratingSum / p.seasonStats.apps).toFixed(2));
         p.career.formLast5.push(r.rating);
         if (p.career.formLast5.length > 5) p.career.formLast5.shift();
         snapRatings[p.id] = { rating: r.rating, fit: Math.round(r.finalFitness), ovr: M.computePlayerOverall(p) };
@@ -2832,8 +2997,8 @@
     if (state.cup && state.cup.champion === M.USER_CLUB_ID && hof.trophies.cupTitles.indexOf(state.season) === -1) hof.trophies.cupTitles.push(state.season);
     if (awards.managerOfSeason && awards.managerOfSeason.isUser && hof.trophies.managerAwards.indexOf(state.season) === -1) hof.trophies.managerAwards.push(state.season);
 
-    var topUserScorer = state.roster.slice().sort(function (a, b) { return ((b.career && b.career.goals) || 0) - ((a.career && a.career.goals) || 0); })[0];
-    var topScorerStr = topUserScorer ? (topUserScorer.name + ' (' + ((topUserScorer.career && topUserScorer.career.goals) || 0) + 'G)') : '—';
+    var topUserScorer = state.roster.slice().sort(function (a, b) { return ((b.seasonStats && b.seasonStats.goals) || 0) - ((a.seasonStats && a.seasonStats.goals) || 0); })[0];
+    var topScorerStr = topUserScorer ? (topUserScorer.name + ' (' + ((topUserScorer.seasonStats && topUserScorer.seasonStats.goals) || 0) + 'G)') : '—';
     if (!hof.seasonLedger.some(function (row) { return row.season === state.season; })) {
       hof.seasonLedger.push({
         season: state.season,
@@ -2843,6 +3008,57 @@
         gfGa: userRow.gf + '/' + userRow.ga,
         cupResult: getUserCupResultLabel(),
         topScorer: topScorerStr
+      });
+
+      // Archive full multi-season record (final 6-club table, awards, cup champion, and per-player season stats)
+      if (!Array.isArray(hof.seasonArchives)) hof.seasonArchives = [];
+      if (!hof.allTimeRecords) hof.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+      var atr = hof.allTimeRecords;
+      atr.matches += (userRow.mp || 10);
+      atr.wins += (userRow.w || 0);
+      atr.draws += (userRow.d || 0);
+      atr.losses += (userRow.l || 0);
+      atr.gf += (userRow.gf || 0);
+      atr.ga += (userRow.ga || 0);
+      if ((userRow.pts || 0) > (atr.bestPts || 0)) {
+        atr.bestPts = userRow.pts || 0;
+        atr.bestPtsSeason = state.season;
+      }
+
+      var cupChampClub = (state.cup && state.cup.champion) ? M.getClubById(state.cup.champion) : null;
+      var squadSeasonSnap = state.roster.map(function (p) {
+        var ss = p.seasonStats || M.createEmptySeasonStats();
+        return {
+          id: p.id, name: p.name, pos: p.pos,
+          apps: ss.apps || 0, minutes: ss.minutes || 0,
+          goals: ss.goals || 0, assists: ss.assists || 0,
+          avgRating: ss.avgRating || 0
+        };
+      }).sort(function (a, b) { return b.avgRating - a.avgRating || b.goals - a.goals; });
+
+      hof.seasonArchives.push({
+        season: state.season,
+        table: table.map(function (r) { return Object.assign({}, r); }),
+        cupResult: getUserCupResultLabel(),
+        cupChampionName: cupChampClub ? cupChampClub.name : getUserCupResultLabel(),
+        awards: awards,
+        playerStats: squadSeasonSnap
+      });
+
+      // Record per-season log on every player's permanent seasonHistory
+      state.roster.forEach(function (p) {
+        if (!Array.isArray(p.seasonHistory)) p.seasonHistory = [];
+        var ss = p.seasonStats || {};
+        if ((ss.apps || 0) > 0 && !p.seasonHistory.some(function (h) { return h.season === state.season; })) {
+          p.seasonHistory.push({
+            season: state.season,
+            apps: ss.apps || 0,
+            minutes: ss.minutes || 0,
+            goals: ss.goals || 0,
+            assists: ss.assists || 0,
+            avgRating: ss.avgRating || 0
+          });
+        }
       });
     }
     state.roster.forEach(function (p) {
@@ -2987,6 +3203,8 @@
       p.fitness = 96; p.injuredWeeks = 0; p.benchedStreak = 0;
       if (typeof p.age === 'number') { p.age += 1; p.isYouth = p.age <= 21; }
       if (p.career) p.career.seasonsPlayed = (p.career.seasonsPlayed || 1) + 1;
+      // Reset per-season stats for the new campaign while preserving all-time career & seasonHistory
+      p.seasonStats = M.createEmptySeasonStats();
     });
     autoPickBestXI();
     saveState();
@@ -3125,7 +3343,7 @@
     $('btn-open-analytics').addEventListener('click', openAnalyticsModal);
     $('btn-close-analytics').addEventListener('click', function () { $('analytics-modal').hidden = true; });
     $('analytics-modal').addEventListener('click', function (e) { if (e.target === $('analytics-modal')) $('analytics-modal').hidden = true; });
-    ['an-chart-type', 'an-scope', 'an-x-axis', 'an-y-axis'].forEach(function (id) {
+    ['an-season-filter', 'an-chart-type', 'an-scope', 'an-x-axis', 'an-y-axis'].forEach(function (id) {
       $(id).addEventListener('change', renderAnalyticsUI);
     });
     $('analytics-canvas').addEventListener('mousemove', function (e) {

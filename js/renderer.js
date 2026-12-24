@@ -959,15 +959,6 @@ window.Meadowline = window.Meadowline || {};
     ctx.beginPath();
     ctx.ellipse(0, 0, shoulderW, shoulderH, 0, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Centered head token slightly forward along facing axis
-    ctx.beginPath();
-    ctx.arc(nodeRadius * 0.24, 0, nodeRadius * 0.35, 0, Math.PI * 2);
-    ctx.fillStyle = pal.headFill;
-    ctx.fill();
-    ctx.strokeStyle = pal.headStroke;
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
     ctx.restore();
 
     // 4. Crisp high-contrast upright jersey number
@@ -1995,127 +1986,372 @@ window.Meadowline = window.Meadowline || {};
   };
 
   /* ========================================================================
-     7. PHASE 14A: PROCEDURAL RPG PLAYER PORTRAITS (devicePixelRatio <= 2)
+     7. PHASE 14A & RPG VISUALS: DETAILED 2D TACTICAL RPG HERO PORTRAITS
      ======================================================================== */
+  M.getPlayerRarityTier = function (player) {
+    var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 70;
+    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#FFF0C2', rimB: '#D9A443', glow: 'rgba(226, 181, 90, 0.42)', bgA: '#2E2616', bgB: '#0D1311' };
+    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#B8F0D2', rimB: '#489E76', glow: 'rgba(72, 158, 118, 0.36)', bgA: '#153026', bgB: '#0B1412' };
+    if (ovr >= 68) return { id: 'blue', label: 'UNCOMMON', rimA: '#AEDAF0', rimB: '#4D8AA8', glow: 'rgba(92, 179, 206, 0.32)', bgA: '#142936', bgB: '#0B1318' };
+    return { id: 'bronze', label: 'COMMON', rimA: '#E5C3A8', rimB: '#946648', glow: 'rgba(180, 128, 96, 0.25)', bgA: '#291E18', bgB: '#0E1211' };
+  };
+
   M.drawPlayerPortrait = function (canvas, player, clubKit) {
     if (!canvas || !player) return;
     var ctx = canvas.getContext('2d');
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var size = 60;
-    if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
+    var w = 108, h = 132;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
     }
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, w, h);
 
     var pal = getCanvasPalette();
-    var cx = size / 2, cy = size / 2, r = 25;
+    var tier = M.getPlayerRarityTier(player);
+    var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 72;
 
-    // Deterministic seed from player id + name
+    // Unsigned 32-bit FNV-1a hash (always non-negative)
     var str = (player.id || '') + (player.name || '');
-    var hash = 0;
-    for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
-    hash = Math.abs(hash);
+    var hash = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    hash = hash >>> 0;
 
-    var skins = ['#F1C9A5', '#E3B087', '#C88D62', '#A86E48', '#7D4E32', '#F5D6BA'];
-    var hairs = ['#1E1B18', '#3B281E', '#6B492A', '#B5894C', '#2B3036', '#563228'];
-    var skin = skins[hash % skins.length];
-    var hair = hairs[(hash >> 3) % hairs.length];
-    var hairStyle = (hash >> 5) % 4;
+    var skins =      ['#E8B892', '#DDA47B', '#C48A60', '#9E6642', '#7A4C30', '#F0C5A2'];
+    var skinShades = ['#C48E67', '#B67C54', '#9A633D', '#79482A', '#58321C', '#CC9D78'];
+    var hairs =      ['#24201E', '#422C1F', '#6B4829', '#9E773E', '#4F5357', '#583022'];
+    var eyeCols =    ['#3A594B', '#3E6075', '#5B4029', '#383E42', '#4D6641'];
+    var sIdx = hash % skins.length;
+    var skin = skins[sIdx], skinShade = skinShades[sIdx];
+    var hair = hairs[(hash >>> 3) % hairs.length] || '#3A2A20';
+    var eyeCol = eyeCols[(hash >>> 6) % eyeCols.length] || '#3E6075';
+    var hairStyle = (hash >>> 9) % 4;
+    var hasLightStubble = ((hash >>> 11) % 3) === 0 && (player.age || 24) >= 25;
 
     var kitPri = (clubKit && clubKit.primary) || pal.homeToken;
     var kitSec = (clubKit && clubKit.secondary) || pal.homeTrim;
+    var kitPat = (clubKit && clubKit.pattern) || 'shoulder-yoke';
     var mor = typeof player.morale === 'number' ? player.morale : 80;
-    var auraCol = mor >= 75 ? '#6DA888' : mor >= 55 ? '#D6A449' : '#D4846A';
+    var auraCol = mor >= 75 ? '#2E6F53' : mor >= 55 ? '#C9A44C' : '#C96A53';
 
-    // 1. Morale Aura Ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2);
-    ctx.strokeStyle = auraCol;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-
-    // 2. Clipped portrait disc
+    // 1. Clipped Ornate Brushed-Gold Card Interior
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.roundRect ? ctx.roundRect(4, 4, w - 8, h - 8, 10) : ctx.rect(4, 4, w - 8, h - 8);
     ctx.clip();
 
-    // Soft botanical backdrop
-    var bgGrad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy, r);
-    bgGrad.addColorStop(0, pal.dark ? '#23312B' : '#DFE5DC');
-    bgGrad.addColorStop(1, pal.dark ? '#111815' : '#BAC7B9');
+    // Warm antique-gold / dark-botanical stadium arch backdrop
+    var bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.36, 8, w * 0.5, h * 0.52, h * 0.74);
+    bgGrad.addColorStop(0, '#4E4327');
+    bgGrad.addColorStop(0.55, '#25261A');
+    bgGrad.addColorStop(1, '#101A16');
     ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(0, 0, w, h);
 
-    // Kit shoulders / jersey
+    // Botanical/stadium archway ribs & concentric tactical rings
+    ctx.strokeStyle = 'rgba(201, 164, 76, 0.24)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 22, 20, 14, 0, Math.PI, Math.PI * 2);
+    ctx.arc(w / 2, 48, 36, Math.PI, 0);
+    ctx.lineTo(w / 2 + 36, h);
+    ctx.moveTo(w / 2 - 36, 48);
+    ctx.lineTo(w / 2 - 36, h);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(201, 164, 76, 0.12)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(w / 2, 48, 25, Math.PI, 0);
+    ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h);
+    ctx.moveTo(10, 48); ctx.lineTo(w - 10, 48);
+    ctx.stroke();
+
+    // Warm bokeh light orbs
+    [[20, 32, 6], [88, 36, 6.5], [22, 72, 5], [86, 70, 5.5]].forEach(function (o) {
+      ctx.beginPath();
+      ctx.arc(o[0], o[1], o[2], 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(232, 206, 130, 0.14)';
+      ctx.fill();
+    });
+
+    // Subtle morale aura glow behind player
+    var halo = ctx.createRadialGradient(w / 2, 50, 6, w / 2, 50, 38);
+    halo.addColorStop(0, hexToRgba(auraCol, 0.32));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, w, h);
+
+    var cx = w / 2, cy = 48;
+
+    // 2. Detailed Ink-Outlined Athletic Shoulders & Club Kit Jersey
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, h);
+    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
+    ctx.lineTo(cx + 15, cy + 20);
+    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
+    ctx.closePath();
+    ctx.clip();
+
+    var jGrad = ctx.createLinearGradient(cx - 40, cy + 20, cx + 40, h);
+    jGrad.addColorStop(0, kitPri);
+    jGrad.addColorStop(0.6, kitPri);
+    jGrad.addColorStop(1, kitSec);
+    ctx.fillStyle = jGrad;
+    ctx.fillRect(cx - 44, cy + 18, 88, h);
+
+    ctx.fillStyle = kitSec;
+    if (kitPat === 'vertical-stripes') {
+      for (var sx = cx - 30; sx <= cx + 30; sx += 15) ctx.fillRect(sx, cy + 18, 6, 80);
+    } else if (kitPat === 'diagonal-sash') {
+      ctx.beginPath(); ctx.moveTo(cx - 28, cy + 18); ctx.lineTo(cx - 12, cy + 18); ctx.lineTo(cx + 28, h); ctx.lineTo(cx + 12, h); ctx.closePath(); ctx.fill();
+    } else if (kitPat === 'center-hoop') {
+      ctx.fillRect(cx - 44, cy + 38, 88, 14);
+    } else if (kitPat === 'halves') {
+      ctx.fillRect(cx, cy + 18, 44, 80);
+    }
+
+    // Crisp illustrated sleeve seams & fabric folds
+    ctx.strokeStyle = 'rgba(15, 29, 24, 0.45)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 22, cy + 26); ctx.quadraticCurveTo(cx - 26, cy + 44, cx - 28, h);
+    ctx.moveTo(cx + 22, cy + 26); ctx.quadraticCurveTo(cx + 26, cy + 44, cx + 28, h);
+    ctx.stroke();
+
+    // Miniature gilded shield crest on left chest
+    ctx.fillStyle = '#C9A44C';
+    ctx.beginPath();
+    ctx.moveTo(cx + 12, cy + 36); ctx.lineTo(cx + 21, cy + 36); ctx.lineTo(cx + 21, cy + 44); ctx.lineTo(cx + 16.5, cy + 48); ctx.lineTo(cx + 12, cy + 44); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#141E1A'; ctx.lineWidth = 1.0; ctx.stroke();
+
+    // Detailed crew collar band
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy + 20);
+    ctx.quadraticCurveTo(cx, cy + 34, cx + 14, cy + 20);
+    ctx.lineTo(cx + 12, cy + 17);
+    ctx.quadraticCurveTo(cx, cy + 28, cx - 12, cy + 17);
+    ctx.closePath();
     ctx.fillStyle = kitPri;
     ctx.fill();
-    ctx.strokeStyle = kitSec;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.restore();
 
-    // V-collar trim
+    // Crisp outer ink outline on shoulders
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(cx - 5, cy + 10);
-    ctx.lineTo(cx, cy + 16);
-    ctx.lineTo(cx + 5, cy + 10);
-    ctx.strokeStyle = pal.ballFill;
-    ctx.lineWidth = 1.6;
+    ctx.moveTo(cx - 42, h);
+    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
+    ctx.lineTo(cx + 15, cy + 20);
+    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
     ctx.stroke();
 
-    // Neck
+    // 3. Sculpted Neck, Ears & Illustrated 2D Face
     ctx.fillStyle = skin;
-    ctx.fillRect(cx - 3.5, cy + 4, 7, 7);
-
-    // Head
+    ctx.fillRect(cx - 7.5, cy + 10, 15, 14);
+    ctx.fillStyle = skinShade;
     ctx.beginPath();
-    ctx.ellipse(cx, cy - 3, 9.5, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 14.5, 8.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7.5, cy + 12); ctx.lineTo(cx - 8.5, cy + 21);
+    ctx.moveTo(cx + 7.5, cy + 12); ctx.lineTo(cx + 8.5, cy + 21);
+    ctx.stroke();
+
+    // Ears
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.1;
+    [-15.5, 15.5].forEach(function (ex) {
+      ctx.beginPath();
+      ctx.ellipse(cx + ex, cy + 0.5, 3.2, 5.2, ex < 0 ? -0.1 : 0.1, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    });
+
+    // Sculpted face contour with clean RPG ink outline
+    ctx.beginPath();
+    ctx.moveTo(cx - 15, cy - 8);
+    ctx.quadraticCurveTo(cx - 15.5, cy + 5, cx - 9.5, cy + 12.5);
+    ctx.quadraticCurveTo(cx, cy + 17.5, cx + 9.5, cy + 12.5);
+    ctx.quadraticCurveTo(cx + 15.5, cy + 5, cx + 15, cy - 8);
+    ctx.quadraticCurveTo(cx + 15, cy - 21, cx, cy - 21);
+    ctx.quadraticCurveTo(cx - 15, cy - 21, cx - 15, cy - 8);
+    ctx.closePath();
     ctx.fillStyle = skin;
     ctx.fill();
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
 
-    // Minimalist hair silhouette
-    ctx.fillStyle = hair;
-    ctx.beginPath();
-    if (hairStyle === 0) {
-      ctx.arc(cx, cy - 6, 10, Math.PI * 0.95, Math.PI * 2.05);
-    } else if (hairStyle === 1) {
-      ctx.ellipse(cx, cy - 10, 10.5, 6, -0.12, 0, Math.PI * 2);
-    } else if (hairStyle === 2) {
-      ctx.arc(cx - 4, cy - 9, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 4, cy - 9, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx, cy - 12, 6, 0, Math.PI * 2);
-    } else {
-      ctx.arc(cx, cy - 7, 9.5, Math.PI * 1.05, Math.PI * 1.95);
+    // Subtle natural jawline stubble for mature players (matched to dark-brown hair, low opacity)
+    if (hasLightStubble) {
+      ctx.fillStyle = 'rgba(58, 44, 34, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 13, cy + 3);
+      ctx.quadraticCurveTo(cx - 9.5, cy + 12.5, cx, cy + 16.5);
+      ctx.quadraticCurveTo(cx + 9.5, cy + 12.5, cx + 13, cy + 3);
+      ctx.quadraticCurveTo(cx + 7, cy + 10.5, cx, cy + 11.2);
+      ctx.quadraticCurveTo(cx - 7, cy + 10.5, cx - 13, cy + 3);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.fill();
 
-    // Subtle eyes
-    ctx.fillStyle = '#19201D';
+    // Crisp Illustrated Eyes (sclera + iris + pupil + tiny catchlight)
+    [-5.8, 5.8].forEach(function (ox) {
+      ctx.fillStyle = '#F7F4ED';
+      ctx.beginPath();
+      ctx.ellipse(cx + ox, cy - 2.2, 3.4, 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = eyeCol;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 2.2, 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#121514';
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 2.2, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(cx + ox + 0.6, cy - 2.8, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#141E1A';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy - 1.6, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    });
+
+    // Sculpted Brows
+    ctx.strokeStyle = hair;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(cx - 3.2, cy - 2.5, 1.1, 0, Math.PI * 2);
-    ctx.arc(cx + 3.2, cy - 2.5, 1.1, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(cx - 9.5, cy - 6.2); ctx.quadraticCurveTo(cx - 5.8, cy - 7.8, cx - 2.3, cy - 6.4);
+    ctx.moveTo(cx + 2.3, cy - 6.4); ctx.quadraticCurveTo(cx + 5.8, cy - 7.8, cx + 9.5, cy - 6.2);
+    ctx.stroke();
+
+    // Nose & Confident Mouth
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 0.6, cy - 2); ctx.lineTo(cx - 1.3, cy + 3.6);
+    ctx.quadraticCurveTo(cx, cy + 4.8, cx + 1.6, cy + 3.6);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#734538';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.4, cy + 8.0);
+    ctx.quadraticCurveTo(cx, cy + 9.4, cx + 4.5, cy + 7.9);
+    ctx.stroke();
+
+    // 4. Layered Stylized Hair (always rich natural hair color + clean ink outline)
+    ctx.fillStyle = hair;
+    ctx.strokeStyle = '#141E1A';
+    ctx.lineWidth = 1.25;
+    if (hairStyle === 2) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 15.5, 16, 9, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      [[cx - 9, cy - 16, 6.5], [cx + 9, cy - 16, 6.5], [cx, cy - 19, 7.8], [cx - 13.5, cy - 9.5, 4.6], [cx + 13.5, cy - 9.5, 4.6]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      ctx.beginPath();
+      if (hairStyle === 0) {
+        ctx.moveTo(cx - 16, cy - 4);
+        ctx.quadraticCurveTo(cx - 17, cy - 22.5, cx - 2, cy - 24);
+        ctx.quadraticCurveTo(cx + 16, cy - 24, cx + 16, cy - 4.5);
+        ctx.quadraticCurveTo(cx + 9, cy - 12.5, cx - 3, cy - 11.5);
+        ctx.quadraticCurveTo(cx - 12, cy - 10.5, cx - 16, cy - 4);
+      } else if (hairStyle === 1) {
+        ctx.moveTo(cx - 16.5, cy - 3.5);
+        ctx.quadraticCurveTo(cx - 16, cy - 24, cx + 3.5, cy - 23.5);
+        ctx.quadraticCurveTo(cx + 17.5, cy - 21.5, cx + 16, cy - 4);
+        ctx.quadraticCurveTo(cx + 6, cy - 13.5, cx - 5.5, cy - 10.5);
+        ctx.quadraticCurveTo(cx - 12, cy - 11, cx - 16.5, cy - 3.5);
+      } else {
+        ctx.moveTo(cx - 16, cy - 3.5);
+        ctx.quadraticCurveTo(cx - 17.5, cy - 25, cx, cy - 24.5);
+        ctx.quadraticCurveTo(cx + 17.5, cy - 25, cx + 16, cy - 3.5);
+        ctx.quadraticCurveTo(cx + 10, cy - 13.5, cx, cy - 12.5);
+        ctx.quadraticCurveTo(cx - 10, cy - 13.5, cx - 16, cy - 3.5);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
 
-    // 3. Corner Role Emblem (top-left) & Level Badge (bottom-right)
-    ctx.fillStyle = pal.dark ? '#161E1B' : '#FAF7F1';
-    ctx.strokeStyle = auraCol;
-    ctx.lineWidth = 1.2;
+    // 5. Ornate Brushed-Gold Beveled Frame with Side Flanges (Mockup Signature Look)
+    var rimGrad = ctx.createLinearGradient(0, 0, w, h);
+    rimGrad.addColorStop(0, '#F5E0A3');
+    rimGrad.addColorStop(0.45, '#C9A44C');
+    rimGrad.addColorStop(0.75, '#99752A');
+    rimGrad.addColorStop(1, '#E8CE82');
+
+    // Outer frame
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(size - 20, size - 16, 19, 14, 5) : ctx.rect(size - 20, size - 16, 19, 14);
-    ctx.fill();
+    ctx.roundRect ? ctx.roundRect(3, 3, w - 6, h - 6, 10) : ctx.rect(3, 3, w - 6, h - 6);
     ctx.stroke();
-    ctx.fillStyle = pal.dark ? '#E6ECE8' : '#2A3437';
-    ctx.font = '700 8.5px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('L' + (player.level || 1), size - 10.5, size - 9);
+
+    // Left & Right decorative brushed-gold side notches/flanges
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.moveTo(2, 46); ctx.lineTo(7, 51); ctx.lineTo(7, 74); ctx.lineTo(2, 79); ctx.closePath();
+    ctx.moveTo(w - 2, 46); ctx.lineTo(w - 7, 51); ctx.lineTo(w - 7, 74); ctx.lineTo(w - 2, 79); ctx.closePath();
+    ctx.fill();
+
+    // Top-Left Position Shield Pill
+    ctx.fillStyle = '#121D18';
+    ctx.strokeStyle = '#C9A44C';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(7, 7, 30, 17, 7) : ctx.rect(7, 7, 30, 17);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(player.pos || 'MID', 22, 15.8);
+
+    // Top-Right Level Gem Pill
+    ctx.fillStyle = '#121D18';
+    ctx.strokeStyle = '#C9A44C';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(w - 33, 7, 26, 17, 7) : ctx.rect(w - 33, 7, 26, 17);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.fillText('L' + (player.level || 1), w - 20, 15.8);
+
+    // Bottom Beveled OVR Shield Plaque
+    ctx.fillStyle = '#111A16';
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 33, h - 22);
+    ctx.lineTo(w / 2 + 33, h - 22);
+    ctx.lineTo(w / 2 + 38, h - 4);
+    ctx.lineTo(w / 2 - 38, h - 4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5E0A3';
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(ovr + ' OVR', w / 2, h - 12.2);
 
     ctx.restore();
   };

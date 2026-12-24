@@ -755,61 +755,113 @@ window.Meadowline = window.Meadowline || {};
     };
   };
 
-  // Procedural Inline SVG Crest Generator
+  // Procedural Ornate Heraldic 2D RPG SVG Crest Generator (viewBox 0 0 64 64)
+  var _crestUid = 0;
   M.renderClubCrest = function (clubOrId, size, override) {
     var c = typeof clubOrId === 'string' ? M.getClubById(clubOrId) : clubOrId;
     if (!c) c = M.CLUBS[0];
-    var sz = size || 24;
+    var sz = size || 28;
     var p = (override && override.primary) || c.primary || '#6BA3BE';
     var s = (override && override.secondary) || c.secondary || '#2E4D5C';
     var shape = (override && override.crestShape) || c.crestShape || 'heater';
     var motif = (override && override.crestMotif) || c.crestMotif || 'leaf-wave';
-    var ink = M.getContrastText(p);
+    var mono = ((override && override.short) || c.short || 'FC').slice(0, 3).toUpperCase();
+    var uid = 'cr' + (++_crestUid);
 
-    var shieldPath = '';
+    var shapeD = '';
     if (shape === 'botanical-circle') {
-      shieldPath = '<circle cx="20" cy="20" r="17" fill="' + p + '" stroke="' + s + '" stroke-width="2.5"/>' +
-                   '<circle cx="20" cy="20" r="13.5" fill="none" stroke="' + ink + '" stroke-opacity="0.28" stroke-width="1"/>';
+      shapeD = 'M32,12 A21,21 0 1,0 32,54 A21,21 0 1,0 32,12 Z';
     } else if (shape === 'pentagon') {
-      shieldPath = '<polygon points="20,3 36,14 31,34 9,34 4,14" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M32,11 L52,23 L45,51 L19,51 L12,23 Z';
     } else if (shape === 'split-pennant') {
-      shieldPath = '<path d="M6,5 H34 V26 L20,37 L6,26 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>' +
-                   '<path d="M20,6 H33 V25.5 L20,35.5 Z" fill="' + s + '" fill-opacity="0.35"/>';
+      shapeD = 'M13,13 H51 V39 L32,55 L13,39 Z';
     } else if (shape === 'chevron-crest') {
-      shieldPath = '<path d="M5,7 L20,3 L35,7 V23 L20,37 L5,23 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M12,16 L32,10 L52,16 V36 L32,55 L12,36 Z';
     } else if (shape === 'laurel-oval') {
-      shieldPath = '<ellipse cx="20" cy="20" rx="14.5" ry="17" fill="' + p + '" stroke="' + s + '" stroke-width="2.4"/>' +
-                   '<path d="M9,29 Q6,20 10,11 M31,29 Q34,20 30,11" fill="none" stroke="' + ink + '" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>';
+      shapeD = 'M32,11 C44,11 51,20 51,33 C51,45 43,54 32,54 C21,54 13,45 13,33 C13,20 20,11 32,11 Z';
     } else {
-      // heater
-      shieldPath = '<path d="M6,5 H34 V19 C34,28 27,34 20,37 C13,34 6,28 6,19 Z" fill="' + p + '" stroke="' + s + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      shapeD = 'M13,13 Q32,9 51,13 V32 C51,44 42,51 32,55 C22,51 13,44 13,32 Z';
     }
+
+    var defs =
+      '<defs>' +
+        '<linearGradient id="' + uid + '_bg" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="' + p + '" />' +
+          '<stop offset="100%" stop-color="' + s + '" />' +
+        '</linearGradient>' +
+        '<linearGradient id="' + uid + '_gold" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="#FFF0C2" />' +
+          '<stop offset="42%" stop-color="#E2B55A" />' +
+          '<stop offset="78%" stop-color="#B8832D" />' +
+          '<stop offset="100%" stop-color="#F5DC93" />' +
+        '</linearGradient>' +
+        '<linearGradient id="' + uid + '_gloss" x1="0%" y1="0%" x2="0%" y2="100%">' +
+          '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38" />' +
+          '<stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.04" />' +
+          '<stop offset="100%" stop-color="#000000" stop-opacity="0.32" />' +
+        '</linearGradient>' +
+        '<clipPath id="' + uid + '_clip"><path d="' + shapeD + '"/></clipPath>' +
+      '</defs>';
+
+    // Ornate Gilded Laurel Wreath & Crown Finial
+    var laurels =
+      '<g fill="none" stroke="url(#' + uid + '_gold)" stroke-width="1.5" stroke-linecap="round" opacity="0.92">' +
+        '<path d="M12,46 C5,39 4,26 10,17"/>' +
+        '<path d="M52,46 C59,39 60,26 54,17"/>' +
+        '<path d="M8,38 L4,35 M6,31 L3,28 M8,24 L6,20"/>' +
+        '<path d="M56,38 L60,35 M58,31 L61,28 M56,24 L58,20"/>' +
+      '</g>' +
+      '<path d="M23,11 L25,5.5 L29,8.5 L32,4 L35,8.5 L39,5.5 L41,11 Z" fill="url(#' + uid + '_gold)" stroke="#23190B" stroke-width="0.7" stroke-linejoin="round"/>';
+
+    // Shield Field with Heraldic Stripes, Filigree Inner Frame & Specular Gloss
+    var shieldLayer =
+      '<g clip-path="url(#' + uid + '_clip)">' +
+        '<path d="' + shapeD + '" fill="url(#' + uid + '_bg)"/>' +
+        '<path d="M32,8 H64 V64 H32 Z" fill="' + s + '" fill-opacity="0.28"/>' +
+        '<path d="M8,8 L64,56" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="7"/>' +
+        '<path d="M0,8 H64 V31 Q32,37 0,31 Z" fill="url(#' + uid + '_gloss)"/>' +
+      '</g>' +
+      '<path d="' + shapeD + '" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="' + shapeD + '" fill="none" stroke="#FFF0C2" stroke-opacity="0.38" stroke-width="0.9" transform="translate(32,33) scale(0.84) translate(-32,-33)"/>';
 
     var motifSvg = '';
     if (motif === 'leaf-wave') {
-      motifSvg = '<path d="M20,10 C25,13 26,19 20,24 C14,19 15,13 20,10 Z" fill="' + ink + '" fill-opacity="0.88"/>' +
-                 '<path d="M11,27 Q15.5,24 20,27 T29,27" fill="none" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M32,17 C39,21 40,30 32,37 C24,30 25,21 32,17 Z" fill="#F6F1E5" stroke="#18201C" stroke-width="0.9"/>' +
+        '<line x1="32" y1="20" x2="32" y2="35" stroke="#B8832D" stroke-width="1.2"/>' +
+        '<path d="M19,40 Q25.5,36 32,40 T45,40" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.4" stroke-linecap="round"/>';
     } else if (motif === 'wing-compass') {
-      motifSvg = '<polygon points="20,9 23.5,18.5 31,20 23.5,22 20,30 16.5,22 9,20 16.5,18.5" fill="' + ink + '" fill-opacity="0.9"/>';
+      motifSvg =
+        '<polygon points="32,16 36.5,27.5 47,30 36.5,33 32,44 27.5,33 17,30 27.5,27.5" fill="#F6F1E5" stroke="#18201C" stroke-width="0.8"/>' +
+        '<circle cx="32" cy="30" r="3.4" fill="url(#' + uid + '_gold)" stroke="#18201C" stroke-width="0.7"/>';
     } else if (motif === 'bridge-arches') {
-      motifSvg = '<path d="M9,26 V18 H31 V26 M11,26 A4.5,5 0 0,1 20,26 M20,26 A4.5,5 0 0,1 29,26" fill="none" stroke="' + ink + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-                 '<line x1="9" y1="14" x2="31" y2="14" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M17,40 V28 H47 V40 M19.5,40 A6.2,6.5 0 0,1 32,40 M32,40 A6.2,6.5 0 0,1 44.5,40" fill="none" stroke="#F6F1E5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<line x1="17" y1="23" x2="47" y2="23" stroke="url(#' + uid + '_gold)" stroke-width="2.4" stroke-linecap="round"/>';
     } else if (motif === 'v-chevron') {
-      motifSvg = '<polyline points="11,13 20,26 29,13" fill="none" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
-                 '<polyline points="14,10 20,19 26,10" fill="none" stroke="' + ink + '" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      motifSvg =
+        '<polyline points="19,21 32,39 45,21" fill="none" stroke="#F6F1E5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<polyline points="23,17 32,29 41,17" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
     } else if (motif === 'anvil-bars') {
-      motifSvg = '<rect x="11" y="13" width="18" height="3.2" rx="1" fill="' + ink + '"/>' +
-                 '<rect x="13" y="19" width="14" height="3.2" rx="1" fill="' + ink + '" fill-opacity="0.85"/>' +
-                 '<rect x="15" y="25" width="10" height="3.2" rx="1" fill="' + ink + '" fill-opacity="0.7"/>';
+      motifSvg =
+        '<rect x="18" y="21" width="28" height="4.4" rx="1.5" fill="#F6F1E5"/>' +
+        '<rect x="21" y="29" width="22" height="4.4" rx="1.5" fill="url(#' + uid + '_gold)"/>' +
+        '<rect x="24" y="37" width="16" height="4.4" rx="1.5" fill="#F6F1E5" fill-opacity="0.9"/>';
     } else {
-      // solar-arc
-      motifSvg = '<path d="M11,24 A9,9 0 0,1 29,24" fill="none" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
-                 '<circle cx="20" cy="24" r="3.4" fill="' + ink + '"/>' +
-                 '<line x1="20" y1="10" x2="20" y2="13" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>';
+      motifSvg =
+        '<path d="M19,36 A13,13 0 0,1 45,36" fill="none" stroke="url(#' + uid + '_gold)" stroke-width="2.8" stroke-linecap="round"/>' +
+        '<circle cx="32" cy="36" r="5" fill="#F6F1E5"/>' +
+        '<path d="M32,16 V21 M22,20 L25,24 M42,20 L39,24" stroke="#FFF0C2" stroke-width="2" stroke-linecap="round"/>';
     }
 
-    return '<svg class="club-crest" width="' + sz + '" height="' + sz + '" viewBox="0 0 40 40" aria-hidden="true">' +
-      shieldPath + motifSvg + '</svg>';
+    // Bottom Scroll Ribbon (shown cleanly on crests >= 26px)
+    var ribbon = sz >= 26
+      ? '<path d="M16,49 Q32,45 48,49 L46,57 Q32,53 18,57 Z" fill="#121C19" stroke="url(#' + uid + '_gold)" stroke-width="1.3"/>' +
+        '<text x="32" y="54.2" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="700" fill="#FFF0C2" letter-spacing="0.8">' + mono + '</text>'
+      : '';
+
+    return '<svg class="club-crest" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" aria-hidden="true">' +
+      defs + laurels + shieldLayer + motifSvg + ribbon + '</svg>';
   };
 
   M.getClubById = function (id) {
@@ -1019,7 +1071,7 @@ window.Meadowline = window.Meadowline || {};
           else p.regStatus = 'reserve';
         }
       }
-      // Phase 6B & 13: Career/Season ledger + Permanent AwardWinner badges
+      // Phase 6B, 13 & All-Season History: Cumulative Career + Current-Season Stats + Season History
       if (!p.career) {
         p.career = {
           apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0,
@@ -1032,6 +1084,17 @@ window.Meadowline = window.Meadowline || {};
         if (typeof p.career.xgTotal !== 'number') p.career.xgTotal = 0;
         if (typeof p.career.seasonsPlayed !== 'number') p.career.seasonsPlayed = 1;
       }
+      if (!p.seasonStats) {
+        p.seasonStats = {
+          apps: p.career.apps || 0, minutes: p.career.minutes || 0,
+          goals: p.career.goals || 0, assists: p.career.assists || 0,
+          keyPasses: p.career.keyPasses || 0, tackles: p.career.tackles || 0,
+          cleanSheets: p.career.cleanSheets || 0, goalsConceded: p.career.goalsConceded || 0,
+          xgTotal: p.career.xgTotal || 0, ratingSum: p.career.ratingSum || 0,
+          avgRating: p.career.avgRating || 0
+        };
+      }
+      if (!Array.isArray(p.seasonHistory)) p.seasonHistory = [];
       if (!Array.isArray(p.awards)) p.awards = [];
       if (typeof p.dribbling !== 'number') {
         p.dribbling = Math.round((p.pace || 65) * 0.45 + (p.passing || 65) * 0.35 + (p.composure || 65) * 0.20);
@@ -1457,7 +1520,18 @@ window.Meadowline = window.Meadowline || {};
         managerAwards: []
       },
       seasonLedger: [],
+      seasonArchives: [],
+      allTimeRecords: {
+        matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null
+      },
       legends: []
+    };
+  };
+
+  M.createEmptySeasonStats = function () {
+    return {
+      apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0,
+      cleanSheets: 0, goalsConceded: 0, xgTotal: 0, ratingSum: 0, avgRating: 0
     };
   };
 
