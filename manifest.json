@@ -1,0 +1,19 @@
+{
+  "name": "touchline-RPG — Football RPG Manager",
+  "short_name": "touchline-RPG",
+  "description": "Minimal, soothing 2D football (soccer) RPG-manager with tactical formations, live 2D canvas simulation, and offline multi-season progression.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1412",
+  "theme_color": "#0F1412",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

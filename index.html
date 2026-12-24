@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="meta-theme-color" content="#0F1412" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>touchline-RPG — Minimalist Football RPG Manager</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css?v=19" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span id="brand-crest-wrap" class="brand-crest-wrap" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">touchline-RPG</h1>
+          <span class="brand-sub" id="season-meta">Alderbrook FC · Season 1 · Matchday 1 of 10</span>
+        </div>
+      </div>
+
+      <div class="app-mode-toggle" id="app-mode-toggle" role="tablist" aria-label="Game Mode">
+        <button type="button" class="mode-toggle-btn active" data-appmode="touchline" id="btn-appmode-touchline">Touchline Live</button>
+        <button type="button" class="mode-toggle-btn" data-appmode="rpg" id="btn-appmode-rpg">Season Sim RPG</button>
+      </div>
+
+      <nav class="phase-pills" aria-label="Match phase">
+        <span class="phase-pill active" id="pill-prematch">1. Scouting &amp; XI</span>
+        <span class="phase-pill" id="pill-match">2. Matchday</span>
+        <span class="phase-pill" id="pill-postmatch">3. Progression</span>
+        <span class="phase-pill" id="pill-preseason">4. Pre-Season</span>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="record-badge" id="club-record" title="League position &amp; points">1st · 0 pts</div>
+        <button class="btn btn-ghost btn-sm" id="btn-open-analytics" title="Open Season Analytics &amp; Plot Maker">Analytics</button>
+        <button class="btn btn-ghost btn-sm" id="btn-skill-tree" title="Open Manager RPG Skill Tree">
+          Manager L1 <span class="sp-dot" id="sp-badge">1 SP</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btn-toggle-theme" title="Switch between Twilight Dark and Warm Light theme">Theme: Dark</button>
+        <button class="btn btn-ghost btn-sm" id="btn-toggle-audio" title="Toggle procedural ambient audio &amp; Android haptics">Sound: On</button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset-season" title="Reset career and roster">Reset</button>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         SCREEN 1: PRE-MATCH SCOUTING, FORMATION MINI-PITCH & LINEUP
+         ============================================================ -->
+    <main id="screen-prematch" class="screen active">
+      <div class="prematch-grid">
+        <aside class="prematch-sidebar">
+          <section class="card scout-card">
+            <div class="card-header">
+              <div class="club-heading-row">
+                <span id="opp-crest-wrap"></span>
+                <div>
+                  <span class="eyebrow" id="fixture-eyebrow">Matchday 1 · Home</span>
+                  <h2 class="club-name" id="opp-name">—</h2>
+                </div>
+              </div>
+              <span class="identity-badge" id="opp-identity">—</span>
+            </div>
+
+            <p class="scout-summary" id="opp-summary"></p>
+
+            <div class="weather-strip" id="opp-weather-strip">
+              <span class="weather-badge" id="opp-weather-badge">☀ Clear</span>
+              <span class="weather-note" id="opp-weather-note">Crisp turf and calm air.</span>
+            </div>
+
+            <!-- Phase 8B & 9: Opposition Intelligence & Live Counter-Fit -->
+            <div class="opp-intel-box">
+              <div class="intel-row"><span>AI Archetype</span><strong id="opp-archetype">—</strong></div>
+              <div class="intel-row"><span>Weakest Zone</span><strong id="opp-weak-zone">—</strong></div>
+              <div class="intel-row"><span>Danger Man</span><strong id="opp-danger-man">—</strong></div>
+              <div class="counter-fit-bar">
+                <span class="fit-badge fit-natural" id="opp-counter-badge">Matchup</span>
+                <span class="counter-fit-tip" id="opp-counter-tip"></span>
+              </div>
+            </div>
+
+            <div class="ratings-block">
+              <div class="rating-row">
+                <div class="rating-label"><span>Cohesion</span><strong id="opp-cohesion-val">0</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="opp-cohesion-bar"></div></div>
+              </div>
+              <div class="rating-row">
+                <div class="rating-label"><span>Physicality</span><strong id="opp-physicality-val">0</strong></div>
+                <div class="bar-track"><div class="bar-fill bar-terracotta" id="opp-physicality-bar"></div></div>
+              </div>
+              <div class="rating-row">
+                <div class="rating-label"><span>Tactical Discipline</span><strong id="opp-discipline-val">0</strong></div>
+                <div class="bar-track"><div class="bar-fill bar-slate" id="opp-discipline-bar"></div></div>
+              </div>
+            </div>
+
+            <!-- Phase 10B: Persistent Rival ClubDNA & Recent Window Shift -->
+            <div class="dna-dossier-box" id="opp-dna-dossier">
+              <div class="dna-dossier-top">
+                <span class="eyebrow">Club DNA · Transfer Focus</span>
+                <span class="dna-focus-pill" id="opp-transfer-focus">High-Pace Wingers</span>
+              </div>
+              <div class="dna-shift-note" id="opp-window-shift">Core identity intact — awaiting transfer window.</div>
+            </div>
+
+            <!-- Unlocked by Tactician Perk: Detailed Opposition Report -->
+            <div class="detailed-report" id="opp-detailed-report" hidden>
+              <span class="eyebrow">Detailed Opposition Report (Tactician Perk)</span>
+              <div class="opp-sliders-grid" id="opp-sliders-grid"></div>
+            </div>
+
+            <div class="threats-block">
+              <span class="eyebrow">Key Threats</span>
+              <ul class="threats-list" id="opp-threats"></ul>
+            </div>
+          </section>
+
+          <section class="card tactics-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow">Match Plan</span>
+                <h3>Tactical Instructions</h3>
+              </div>
+              <span class="formation-chip" id="tactics-formation-chip">4-3-3</span>
+            </div>
+
+            <div class="sliders-stack" id="prematch-sliders">
+              <div class="slider-group">
+                <div class="slider-top"><label for="slider-mentality">Mentality</label><span class="slider-val" id="val-mentality">Balanced (55)</span></div>
+                <input type="range" id="slider-mentality" min="10" max="95" value="55" />
+                <div class="slider-hints"><span>Cautious</span><span>Attacking</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="slider-pressing">Pressing</label><span class="slider-val" id="val-pressing">Mid-Block (55)</span></div>
+                <input type="range" id="slider-pressing" min="10" max="95" value="55" />
+                <div class="slider-hints"><span>Stand Off</span><span>Gegenpress</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="slider-tempo">Tempo</label><span class="slider-val" id="val-tempo">Controlled (52)</span></div>
+                <input type="range" id="slider-tempo" min="10" max="95" value="52" />
+                <div class="slider-hints"><span>Patient</span><span>Direct</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="slider-line">Defensive Line</label><span class="slider-val" id="val-line">Standard (52)</span></div>
+                <input type="range" id="slider-line" min="10" max="95" value="52" />
+                <div class="slider-hints"><span>Deep</span><span>High Line</span></div>
+              </div>
+            </div>
+
+            <div class="setpiece-box">
+              <span class="eyebrow">Granular Strategy (Build-Up · Press · Marking)</span>
+              <div class="strategy-selects">
+                <select id="select-buildup-focus" class="select-input" aria-label="Build-Up Focus">
+                  <option value="balanced">Build-Up: Balanced</option>
+                  <option value="left">Focus: Left Flank</option>
+                  <option value="central">Focus: Central</option>
+                  <option value="right">Focus: Right Flank</option>
+                </select>
+                <select id="select-press-trigger" class="select-input" aria-label="Pressing Trigger">
+                  <option value="always">Press: Always</option>
+                  <option value="wide-trap">Press: Wide Trap</option>
+                  <option value="mid-block">Press: Mid-Block</option>
+                </select>
+                <select id="select-marking-style" class="select-input" aria-label="Marking Style">
+                  <option value="zonal">Marking: Zonal</option>
+                  <option value="tight-danger">Tight Mark Danger Man</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setpiece-box">
+              <span class="eyebrow">Set-Piece Routine &amp; Taker</span>
+              <div class="setpiece-controls">
+                <select id="select-setpiece-routine" class="select-input" aria-label="Set-Piece Routine">
+                  <option value="near-post">Near-Post Delivery</option>
+                  <option value="cutback">Edge-of-Box Cutback</option>
+                  <option value="short-corner">Short Corner</option>
+                </select>
+                <select id="select-setpiece-taker" class="select-input" aria-label="Designated Taker"></select>
+              </div>
+              <div class="setpiece-note" id="setpiece-note"></div>
+            </div>
+
+            <div class="tactical-advisory" id="tactical-advisory"></div>
+
+            <!-- Phase 8A: Dual Match Modes (Touchline Live vs Director Instant Sim) -->
+            <div class="mode-switch-box">
+              <div class="mini-tabs mode-tabs" role="tablist">
+                <button class="mini-tab active" data-mode="touchline" id="btn-mode-touchline">Touchline (Live 2D)</button>
+                <button class="mini-tab" data-mode="director" id="btn-mode-director">Director (Instant Sim)</button>
+              </div>
+              <div class="match-plans-box" id="director-plans-box" hidden>
+                <span class="eyebrow">Conditional Match Plans (5-min Auto-Triggers)</span>
+                <label class="plan-check"><input type="checkbox" id="plan-protect-lead" checked /> Leading &ge;65': Drop Line -20, Slow Tempo</label>
+                <label class="plan-check"><input type="checkbox" id="plan-chase-late" checked /> Trailing &ge;60': Mentality +25, Push Higher</label>
+                <label class="plan-check"><input type="checkbox" id="plan-auto-sub" checked /> Fatigue &ge;55': Auto-sub outfielders &lt;54% fit</label>
+              </div>
+            </div>
+
+            <div class="kickoff-box">
+              <div class="xi-status" id="xi-status">Starting XI: 11 / 11</div>
+              <div class="kickoff-btns">
+                <button class="btn btn-primary btn-lg" id="btn-kickoff">Kick Off Match</button>
+                <button class="btn btn-secondary btn-sm" id="btn-sim-5" hidden title="Instant-sim next 5 matchdays with smart stop triggers">Sim Next 5</button>
+                <button class="btn btn-ghost btn-sm" id="btn-sim-window" hidden title="Instant-sim matchdays until next Transfer Window or Season End">Sim to Window</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card league-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow" id="league-card-eyebrow">6-Club Double Round-Robin</span>
+                <h3 id="league-card-title">League Table</h3>
+              </div>
+              <div class="mini-tabs" role="tablist">
+                <button class="mini-tab active" data-ltab="league" id="btn-ltab-league">League</button>
+                <button class="mini-tab" data-ltab="cup" id="btn-ltab-cup">Cup</button>
+              </div>
+            </div>
+            <div id="prematch-league-pane" class="table-wrap">
+              <table class="league-table" id="prematch-league-table"></table>
+            </div>
+            <div id="prematch-cup-pane" hidden>
+              <div class="cup-bracket" id="prematch-cup-bracket"></div>
+            </div>
+          </section>
+        </aside>
+
+        <div class="prematch-main">
+          <section class="card minipitch-card">
+            <div class="card-header minipitch-header">
+              <div>
+                <span class="eyebrow">Interactive Formation, Positional Fit &amp; Player Roles</span>
+                <h3>Tactical Shape</h3>
+              </div>
+              <div class="formation-selector" id="formation-selector" role="group" aria-label="Select formation">
+                <button class="form-btn active" data-formation="4-3-3">4-3-3</button>
+                <button class="form-btn" data-formation="4-4-2">4-4-2</button>
+                <button class="form-btn" data-formation="3-5-2">3-5-2</button>
+                <button class="form-btn" data-formation="4-2-3-1">4-2-3-1</button>
+              </div>
+            </div>
+
+            <!-- Phase 6A: One-Tap Tactical Presets & Custom Slots -->
+            <div class="presets-bar" id="tactical-presets-bar">
+              <div class="presets-scroll" id="presets-pills"></div>
+              <button class="btn btn-ghost btn-sm" id="btn-save-custom-slot" title="Save current formation, sliders &amp; roles to selected custom slot">Save Slot</button>
+            </div>
+
+            <div class="minipitch-wrap">
+              <div class="minipitch" id="interactive-minipitch">
+                <div class="mp-line mp-half"></div>
+                <div class="mp-circle"></div>
+                <div class="mp-box mp-box-left"></div>
+                <div class="mp-box mp-box-right"></div>
+                <svg class="mp-chem-svg" id="minipitch-chem-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="mp-slots" id="minipitch-slots"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Outfield Tactical Role Picker (appears when an outfield slot is clicked) -->
+            <div class="role-picker-bar" id="slot-role-picker" hidden>
+              <div class="role-picker-top">
+                <span class="eyebrow" id="role-picker-title">Tactical Role</span>
+                <span class="role-picker-desc" id="role-picker-desc"></span>
+              </div>
+              <div class="role-pills" id="role-picker-pills"></div>
+            </div>
+
+            <div class="minipitch-footer">
+              <span class="minipitch-hint" id="minipitch-hint">
+                Click any slot to assign a tactical role, swap with another starter, or assign a roster player below.
+              </span>
+              <div class="fit-legend">
+                <span class="fit-badge fit-natural">100% Natural</span>
+                <span class="fit-badge fit-adjacent">85% Adjacent</span>
+                <span class="fit-badge fit-unfamiliar">70% Unfamiliar</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card roster-card">
+            <div class="card-header roster-header">
+              <div>
+                <span class="eyebrow" id="roster-squad-eyebrow">24-Player Squad · 11 XI · 7 Bench · 6 Reserves</span>
+                <h3 id="roster-club-title">Alderbrook FC Roster</h3>
+              </div>
+              <div class="roster-controls">
+                <span class="xi-breakdown" id="xi-breakdown">1 GK · 4 DEF · 3 MID · 3 FWD</span>
+                <button class="btn btn-primary btn-sm" id="btn-transfer-hub" title="Open Scouting, Transfers &amp; Loan Hub">Scouting &amp; Transfers</button>
+                <button class="btn btn-ghost btn-sm" id="btn-customize-club" title="Customize club name, crest &amp; kit">Club Identity</button>
+                <button class="btn btn-ghost btn-sm" id="btn-auto-xi">Auto-Pick Best XI</button>
+              </div>
+            </div>
+
+            <!-- Phase 10A: Scannable 25-Player Squad Filter Pills -->
+            <div class="roster-filter-bar" id="roster-filter-bar" role="group" aria-label="Filter squad roster">
+              <button type="button" class="filter-pill active" data-rfilter="all">All</button>
+              <button type="button" class="filter-pill" data-rfilter="GK">GK</button>
+              <button type="button" class="filter-pill" data-rfilter="DEF">DEF</button>
+              <button type="button" class="filter-pill" data-rfilter="MID">MID</button>
+              <button type="button" class="filter-pill" data-rfilter="FWD">FWD</button>
+              <button type="button" class="filter-pill" data-rfilter="low-fit">Low Fitness</button>
+              <button type="button" class="filter-pill" data-rfilter="youth">Youth</button>
+              <span class="reg-summary-pill" id="reg-summary-pill">Bench 7/7</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="roster-table">
+                <thead>
+                  <tr>
+                    <th>Pos</th>
+                    <th>Player &amp; Traits</th>
+                    <th>Slot &amp; Role</th>
+                    <th title="Level &amp; RPG Experience">Lvl</th>
+                    <th title="Pace">PAC</th>
+                    <th title="Passing">PAS</th>
+                    <th title="Defending">DEF</th>
+                    <th title="Finishing">FIN</th>
+                    <th title="Stamina">STA</th>
+                    <th title="Composure">CMP</th>
+                    <th title="Current Fitness %">FIT</th>
+                    <th title="Squad Morale">MOR</th>
+                    <th title="Injury Proneness">INJ</th>
+                  </tr>
+                </thead>
+                <tbody id="roster-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         SCREEN 2: LIVE 90-MINUTE MATCH SIMULATOR & 2D CANVAS
+         ============================================================ -->
+    <main id="screen-match" class="screen">
+      <section class="scoreboard broadcast-pill card">
+        <div class="broadcast-main">
+          <div class="team-score home-side">
+            <span class="team-swatch home-swatch" id="sb-home-bar"></span>
+            <span id="sb-home-crest" class="sb-crest"></span>
+            <div class="team-meta">
+              <span class="team-label" id="sb-home-name">Alderbrook FC</span>
+              <span class="team-sub" id="sb-home-tactic">4-3-3 · Balanced</span>
+            </div>
+            <span class="score-num" id="sb-home-goals">0</span>
+          </div>
+
+          <div class="clock-center">
+            <div class="clock-top-row">
+              <div class="match-minute" id="sb-clock">00'</div>
+              <span class="sb-weather-pill" id="sb-weather-pill">☀ Clear</span>
+            </div>
+            <div class="match-phase-tag" id="sb-status">READY</div>
+            <div class="playback-controls">
+              <button class="btn btn-primary btn-sm" id="btn-toggle-play">Pause</button>
+              <div class="speed-group" role="group" aria-label="Simulation speed">
+                <button class="speed-btn active" data-speed="1">1×</button>
+                <button class="speed-btn" data-speed="2">2×</button>
+                <button class="speed-btn" data-speed="4">4×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="team-score away-side">
+            <span class="score-num" id="sb-away-goals">0</span>
+            <div class="team-meta away-meta">
+              <span class="team-label" id="sb-away-name">Opponent</span>
+              <span class="team-sub" id="sb-away-tactic">High-Press</span>
+            </div>
+            <span id="sb-away-crest" class="sb-crest"></span>
+            <span class="team-swatch away-swatch" id="sb-away-bar"></span>
+          </div>
+        </div>
+        <div class="broadcast-poss-track" title="Live Possession">
+          <div class="broadcast-poss-home" id="sb-poss-bar-home" style="width:50%"></div>
+          <div class="broadcast-poss-away" id="sb-poss-bar-away" style="width:50%"></div>
+        </div>
+      </section>
+
+      <div class="match-grid">
+        <div class="pitch-column">
+          <div class="card pitch-card">
+            <div class="pitch-canvas-wrap">
+              <canvas id="pitch-canvas" width="900" height="580"></canvas>
+              <div class="canvas-tooltip" id="canvas-tooltip" hidden></div>
+              <div class="pause-banner" id="pause-banner" hidden>
+                <span id="pause-banner-text">Match Paused</span>
+              </div>
+
+              <!-- Half-Time Locker Room Overlay (Minute 45) -->
+              <div class="halftime-overlay" id="halftime-overlay" hidden>
+                <div class="halftime-modal">
+                  <span class="eyebrow">Half-Time Locker Room · 45'</span>
+                  <h3>Choose Your Second-Half Team Talk</h3>
+                  <p class="halftime-sub" id="halftime-sub">Guide your squad's mentality for the final 45 minutes.</p>
+                  <div class="halftime-options" id="halftime-options"></div>
+                </div>
+              </div>
+
+              <!-- Interactive 2D Penalty Shootout Overlay (Level Cup Ties) -->
+              <div class="halftime-overlay" id="shootout-overlay" hidden>
+                <div class="shootout-modal">
+                  <div class="shootout-top">
+                    <div>
+                      <span class="eyebrow" id="shootout-round-eyebrow">touchline-RPG Cup · Penalty Shootout</span>
+                      <h3 id="shootout-prompt">Select Your Penalty Aim</h3>
+                    </div>
+                    <div class="shootout-score-pill" id="shootout-score-pill">0 – 0</div>
+                  </div>
+                  <div class="shootout-dots-row">
+                    <div class="shootout-dots" id="shootout-dots-home"></div>
+                    <div class="shootout-dots" id="shootout-dots-away"></div>
+                  </div>
+                  <canvas id="shootout-canvas" width="480" height="230"></canvas>
+                  <div class="shootout-controls" id="shootout-controls"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pitch-legend">
+              <div class="legend-items">
+                <span class="legend-item"><i class="dot home-dot" id="legend-home-dot"></i> <span id="legend-home-name">Alderbrook</span></span>
+                <span class="legend-item"><i class="dot away-dot" id="legend-away-dot"></i> <span id="legend-away-name">Opponent</span></span>
+                <span class="legend-item"><i class="ring-swatch fit-good"></i> Fit ≥65%</span>
+                <span class="legend-item"><i class="ring-swatch fit-warn"></i> 55–64%</span>
+                <span class="legend-item"><i class="ring-swatch fit-risk"></i> &lt;55% Risk</span>
+              </div>
+              <span class="legend-tip">Hover any player for role, fit &amp; traits</span>
+            </div>
+
+            <!-- Phase 12A: Toggleable 2D Canvas Tactical Lens Bar -->
+            <div class="tactical-lens-bar" id="tactical-lens-bar" role="group" aria-label="2D Tactical Overlays">
+              <span class="lens-label">Tactical Lens</span>
+              <button type="button" class="lens-pill" data-lens="all" id="lens-all">All Overlays</button>
+              <button type="button" class="lens-pill" data-lens="lines" id="lens-lines">Lines &amp; Compactness</button>
+              <button type="button" class="lens-pill" data-lens="traps" id="lens-traps">Pressing Traps</button>
+              <button type="button" class="lens-pill" data-lens="runs" id="lens-runs">Runs &amp; Passing Lanes</button>
+            </div>
+          </div>
+
+          <div class="card stats-strip">
+            <div class="stat-cell"><span class="stat-num" id="stat-poss-home">50%</span><span class="stat-name">Possession</span><span class="stat-num" id="stat-poss-away">50%</span></div>
+            <div class="stat-cell"><span class="stat-num" id="stat-shots-home">0</span><span class="stat-name">Shots (OT)</span><span class="stat-num" id="stat-shots-away">0</span></div>
+            <div class="stat-cell"><span class="stat-num" id="stat-xg-home">0.00</span><span class="stat-name">Expected Goals</span><span class="stat-num" id="stat-xg-away">0.00</span></div>
+            <div class="stat-cell"><span class="stat-num" id="stat-pass-home">0%</span><span class="stat-name">Pass Acc</span><span class="stat-num" id="stat-pass-away">0%</span></div>
+          </div>
+        </div>
+
+        <aside class="card match-sidebar">
+          <div class="sidebar-tabs">
+            <button class="tab-btn active" data-tab="log" id="tab-btn-log">Match Log</button>
+            <button class="tab-btn" data-tab="tactics" id="tab-btn-tactics">Tactics</button>
+            <button class="tab-btn" data-tab="subs" id="tab-btn-subs">Subs <span class="sub-count" id="subs-badge">0/5</span></button>
+          </div>
+
+          <div class="tab-pane active" id="tab-log">
+            <div class="match-log" id="match-log"></div>
+          </div>
+
+          <div class="tab-pane" id="tab-tactics">
+            <p class="pane-note">Adjust sliders anytime — pause for calm evaluation or tweak live on the touchline.</p>
+            <div class="sliders-stack">
+              <div class="slider-group">
+                <div class="slider-top"><label for="live-mentality">Mentality</label><span class="slider-val" id="live-val-mentality">55</span></div>
+                <input type="range" id="live-mentality" min="10" max="95" value="55" />
+                <div class="slider-hints"><span>Cautious</span><span>Attacking</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="live-pressing">Pressing</label><span class="slider-val" id="live-val-pressing">55</span></div>
+                <input type="range" id="live-pressing" min="10" max="95" value="55" />
+                <div class="slider-hints"><span>Stand Off</span><span>Gegenpress</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="live-tempo">Tempo</label><span class="slider-val" id="live-val-tempo">52</span></div>
+                <input type="range" id="live-tempo" min="10" max="95" value="52" />
+                <div class="slider-hints"><span>Patient</span><span>Direct</span></div>
+              </div>
+              <div class="slider-group">
+                <div class="slider-top"><label for="live-line">Defensive Line</label><span class="slider-val" id="live-val-line">52</span></div>
+                <input type="range" id="live-line" min="10" max="95" value="52" />
+                <div class="slider-hints"><span>Deep</span><span>High Line</span></div>
+              </div>
+            </div>
+            <div class="live-tactic-note" id="live-tactic-note"></div>
+
+            <div class="shouts-box">
+              <span class="eyebrow">Touchline Shouts (1-Tap Live)</span>
+              <div class="shouts-grid" id="live-shouts-grid"></div>
+            </div>
+          </div>
+
+          <div class="tab-pane" id="tab-subs">
+            <div class="sub-header">
+              <span class="pane-note">Select an on-pitch player, then a bench player to substitute (max 5).</span>
+              <span class="sub-remaining" id="subs-remaining">5 left</span>
+            </div>
+            <div class="sub-section-label">On Pitch (11)</div>
+            <div class="sub-list" id="sub-onpitch-list"></div>
+            <div class="sub-section-label">Bench</div>
+            <div class="sub-list" id="sub-bench-list"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         SCREEN 3: POST-MATCH XP, LEVEL-UP CHOICES & LEAGUE TABLE
+         ============================================================ -->
+    <main id="screen-postmatch" class="screen">
+      <div class="post-top-grid">
+        <section class="card post-hero">
+          <div class="post-result-tag" id="post-result-tag">FULL TIME</div>
+          <div class="post-scoreline">
+            <span class="post-team-wrap"><span id="post-home-crest"></span><span class="post-team" id="post-home-name">Alderbrook FC</span></span>
+            <span class="post-score" id="post-score">0 — 0</span>
+            <span class="post-team-wrap"><span class="post-team" id="post-away-name">Opponent</span><span id="post-away-crest"></span></span>
+          </div>
+          <p class="post-narrative" id="post-narrative"></p>
+
+          <div class="post-summary-metrics" id="post-summary-metrics"></div>
+
+          <div class="other-results-box">
+            <span class="eyebrow">Around the League</span>
+            <div class="other-results-list" id="other-results-list"></div>
+          </div>
+
+          <div class="post-actions">
+            <button class="btn btn-primary btn-lg" id="btn-next-matchday">Proceed to Next Matchday</button>
+          </div>
+        </section>
+
+        <section class="card post-league-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Updated Standings</span>
+              <h3>League Table</h3>
+            </div>
+            <span class="formation-chip" id="post-league-md">MD 1/10</span>
+          </div>
+          <div class="table-wrap">
+            <table class="league-table" id="postmatch-league-table"></table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card progression-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Post-Match Analysis &amp; RPG Progression</span>
+            <h3 id="post-section-title">Post-Match XP &amp; RPG Progression</h3>
+          </div>
+          <div class="post-tab-bar">
+            <div class="mini-tabs" role="tablist">
+              <button class="mini-tab active" data-ptab="progression" id="btn-ptab-progression">Progression</button>
+              <button class="mini-tab" data-ptab="telemetry" id="btn-ptab-telemetry">Tactical Review</button>
+            </div>
+            <span class="motm-badge" id="post-motm">Player of the Match: —</span>
+          </div>
+        </div>
+
+        <div id="post-pane-progression">
+          <div class="progression-grid" id="progression-grid"></div>
+        </div>
+
+        <div id="post-pane-telemetry" hidden>
+          <div class="telemetry-grid">
+            <div class="telemetry-panel">
+              <span class="eyebrow">Average Shape &amp; Pass Links</span>
+              <h4>2D Passing Network</h4>
+              <canvas id="canvas-pass-network" width="520" height="320"></canvas>
+              <p class="telemetry-caption">Node positions show each starter's average match coordinates; node size reflects touches and cream links show pass volume.</p>
+            </div>
+            <div class="telemetry-panel">
+              <span class="eyebrow">Chance Quality Over 90 Minutes</span>
+              <h4>Cumulative xG Step-Chart</h4>
+              <canvas id="canvas-xg-chart" width="520" height="320"></canvas>
+              <p class="telemetry-caption">Step-by-step expected goals progression with filled markers on goals scored.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================================================
+         SCREEN 4: PRE-SEASON SQUAD WINDOW (After Matchday 10)
+         ============================================================ -->
+    <main id="screen-preseason" class="screen">
+      <section class="card preseason-hero">
+        <span class="post-result-tag" id="preseason-tag">END OF SEASON 1</span>
+        <h2 id="preseason-champion">League Champion: —</h2>
+        <p class="post-narrative" id="preseason-summary"></p>
+        <div class="preseason-actions">
+          <span class="formation-chip" id="preseason-moves-chip">Moves Remaining: 2 / 2</span>
+          <button class="btn btn-secondary btn-sm" id="btn-view-season-awards">Season Awards Ceremony</button>
+          <button class="btn btn-ghost btn-sm" id="btn-preseason-skills">Manager &amp; Hall of Fame</button>
+          <button class="btn btn-primary btn-lg" id="btn-start-next-season">Begin Season 2 →</button>
+        </div>
+        <div class="awards-banner-strip" id="preseason-awards-banner" hidden></div>
+      </section>
+
+      <div class="preseason-grid">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Youth Academy &amp; Free Agents</span>
+              <h3>Available Signings</h3>
+            </div>
+            <span class="pane-note">Click a prospect/free agent, then click a squad player to swap.</span>
+          </div>
+          <div class="candidate-grid" id="preseason-candidates"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Current 16-Player Roster</span>
+              <h3>Select Outgoing Player to Swap</h3>
+            </div>
+          </div>
+          <div class="preseason-roster-list" id="preseason-roster-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============================================================
+         SCREEN 5: PHASE 14 — MOBILE-FIRST SEASON SIMULATOR RPG HUB
+         ============================================================ -->
+    <main id="screen-rpg-hub" class="screen">
+      <section class="card rpg-clubhouse-card">
+        <div class="rpg-clubhouse-head">
+          <div>
+            <span class="eyebrow" id="rpg-hub-eyebrow">Season 1 · Matchday 1 of 10 · Clubhouse War-Room</span>
+            <h2 id="rpg-hub-fixture-title">Next: vs Opponent</h2>
+          </div>
+          <div class="rpg-desktop-actions">
+            <button class="btn btn-primary" id="btn-rpg-sim-one">Sim Matchday</button>
+            <button class="btn btn-secondary btn-sm" id="btn-rpg-sim-five">Sim 5 Days</button>
+            <button class="btn btn-ghost btn-sm" id="btn-rpg-transfers">Transfers</button>
+          </div>
+        </div>
+
+        <div class="rpg-canvas-wrap">
+          <canvas id="rpg-clubhouse-canvas" width="900" height="250"></canvas>
+        </div>
+
+        <div class="rpg-ticker-strip" id="rpg-ticker-strip">
+          <span class="ticker-tag" id="rpg-ticker-tag">READY</span>
+          <span class="ticker-msg" id="rpg-ticker-msg">Set your formation &amp; tap Sim Matchday to play out the fixture in &lt;50ms.</span>
+        </div>
+
+        <!-- Matchday & Season Timeline Ribbon -->
+        <div class="rpg-timeline-ribbon" id="rpg-timeline-ribbon" aria-label="Season Fixture Timeline"></div>
+      </section>
+
+      <!-- Swipeable / Tappable Phone-First RPG Hub Tabs -->
+      <div class="rpg-hub-tabs" role="tablist">
+        <button type="button" class="rpg-tab-btn active" data-rpgtab="squad" id="btn-rpgtab-squad">Squad Cards</button>
+        <button type="button" class="rpg-tab-btn" data-rpgtab="league" id="btn-rpgtab-league">League &amp; Cup</button>
+        <button type="button" class="rpg-tab-btn" data-rpgtab="tactics" id="btn-rpgtab-tactics">Tactics &amp; Plans</button>
+      </div>
+
+      <!-- TAB 1: Procedural Character & Squad RPG Cards -->
+      <section class="card rpg-pane active" id="rpg-pane-squad">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow" id="rpg-squad-eyebrow">24-Player RPG Squad · Tap any portrait for Character Sheet</span>
+            <h3>Squad RPG Cards</h3>
+          </div>
+          <div class="rpg-squad-filters" id="rpg-squad-filters">
+            <button type="button" class="filter-pill active" data-rpgfilter="xi">Starting XI</button>
+            <button type="button" class="filter-pill" data-rpgfilter="bench">Bench</button>
+            <button type="button" class="filter-pill" data-rpgfilter="reserve">Reserves</button>
+            <button type="button" class="filter-pill" data-rpgfilter="all">All</button>
+          </div>
+        </div>
+        <div class="rpg-cards-grid" id="rpg-cards-grid"></div>
+      </section>
+
+      <!-- TAB 2: Stacked League Standings & Cup Cards -->
+      <section class="card rpg-pane" id="rpg-pane-league" hidden>
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">6-Club Double Round-Robin &amp; Cup</span>
+            <h3>League Table &amp; Rival DNA</h3>
+          </div>
+        </div>
+        <div class="rpg-standings-stack" id="rpg-standings-stack"></div>
+      </section>
+
+      <!-- TAB 3: Quick Tactics & Conditional Match Plans -->
+      <section class="card rpg-pane" id="rpg-pane-tactics" hidden>
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">One-Tap Presets &amp; Automated Plans</span>
+            <h3>Season Sim Tactics</h3>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-rpg-auto-xi">Auto-Pick Best XI</button>
+        </div>
+        <div class="presets-pills" id="rpg-presets-pills" style="margin-bottom:12px;"></div>
+        <div class="rpg-tactics-summary" id="rpg-tactics-summary"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Phase 14B: Mobile Sticky Bottom Thumb-Zone Action Dock (<= 820px in Season Sim RPG Mode) -->
+  <nav class="rpg-thumb-dock" id="rpg-thumb-dock" aria-label="Season Sim Controls" hidden>
+    <button type="button" class="dock-btn dock-primary" id="dock-sim-one">Sim Matchday</button>
+    <button type="button" class="dock-btn dock-secondary" id="dock-sim-five">Sim 5 Days</button>
+    <button type="button" class="dock-btn" id="dock-tactics">Tactics</button>
+    <button type="button" class="dock-btn" id="dock-transfers">Transfers</button>
+    <button type="button" class="dock-btn" id="dock-squad">Squad</button>
+  </nav>
+
+  <!-- ============================================================
+       MANAGER RPG SKILL TREE & HALL OF FAME MODAL (Phase 3 & 13B)
+       ============================================================ -->
+  <div class="modal-backdrop bottom-sheet-backdrop" id="skill-tree-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card manager-modal-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Manager RPG Progression &amp; Legacy</span>
+          <h3 id="mgr-modal-title">Manager Skill Tree</h3>
+        </div>
+        <div class="mgr-header-actions">
+          <div class="mini-tabs" role="tablist">
+            <button class="mini-tab active" id="btn-mtab-skills">Skill Tree</button>
+            <button class="mini-tab" id="btn-mtab-hof">Hall of Fame</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-close-skill-tree">Close</button>
+        </div>
+      </div>
+
+      <div id="mgr-pane-skills">
+        <div class="manager-xp-header">
+          <div class="xp-bar-row">
+            <strong id="mgr-level-label">Manager Level 1</strong>
+            <span id="mgr-xp-label">0 / 100 XP</span>
+          </div>
+          <div class="xp-track"><div class="xp-fill" id="mgr-xp-bar" style="width:0%"></div></div>
+          <div class="mgr-sp-line">Unspent Skill Points: <strong id="mgr-sp-count">1</strong></div>
+        </div>
+
+        <div class="skill-branches-grid" id="skill-branches-grid"></div>
+
+        <div class="save-io-section">
+          <div>
+            <span class="eyebrow">Career Save Backup</span>
+            <span class="save-io-status" id="save-io-status">Export or restore your full season, roster &amp; skill tree (.json).</span>
+          </div>
+          <div class="save-io-actions">
+            <button class="btn btn-ghost btn-sm" id="btn-export-save">Export Save</button>
+            <button class="btn btn-ghost btn-sm" id="btn-import-save">Import Save</button>
+            <input type="file" id="input-import-save" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </div>
+
+      <div id="mgr-pane-hof" hidden>
+        <div class="hof-trophy-cabinet" id="hof-trophy-cabinet"></div>
+        <div class="hof-section">
+          <span class="eyebrow">Season-by-Season Ledger</span>
+          <div class="table-wrap">
+            <table class="league-table hof-ledger-table">
+              <thead>
+                <tr>
+                  <th>Season</th>
+                  <th>Finish</th>
+                  <th>W-D-L</th>
+                  <th>GF/GA</th>
+                  <th>Cup Result</th>
+                  <th>Top Scorer</th>
+                </tr>
+              </thead>
+              <tbody id="hof-ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="hof-section">
+          <span class="eyebrow">Club Legends Inductees</span>
+          <div class="hof-legends-grid" id="hof-legends-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CLUB IDENTITY CUSTOMIZER MODAL (Phase 5)
+       ============================================================ -->
+  <div class="modal-backdrop" id="club-customizer-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card customizer-modal-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Bespoke Club Identity</span>
+          <h3>Club Crest &amp; Kit Customizer</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-customizer">Done</button>
+      </div>
+
+      <div class="customizer-preview-row">
+        <div class="customizer-preview-box">
+          <span class="eyebrow">Crest Preview</span>
+          <div id="customizer-crest-preview"></div>
+        </div>
+        <div class="customizer-preview-box">
+          <span class="eyebrow">2D Match Kit</span>
+          <canvas id="customizer-kit-canvas" width="88" height="88"></canvas>
+        </div>
+      </div>
+
+      <div class="customizer-form">
+        <div class="form-field">
+          <label for="input-club-name" class="eyebrow">Club Name</label>
+          <input type="text" id="input-club-name" class="text-input" maxlength="24" placeholder="Alderbrook FC" />
+        </div>
+
+        <div class="form-field">
+          <span class="eyebrow">Primary Kit Color</span>
+          <div class="swatch-row" id="swatch-primary-row"></div>
+        </div>
+
+        <div class="form-field">
+          <span class="eyebrow">Secondary / Trim Color</span>
+          <div class="swatch-row" id="swatch-secondary-row"></div>
+        </div>
+
+        <div class="customizer-selects">
+          <div class="form-field">
+            <label for="select-kit-pattern" class="eyebrow">Jersey Pattern</label>
+            <select id="select-kit-pattern" class="select-input"></select>
+          </div>
+          <div class="form-field">
+            <label for="select-crest-shape" class="eyebrow">Crest Shield</label>
+            <select id="select-crest-shape" class="select-input"></select>
+          </div>
+          <div class="form-field">
+            <label for="select-crest-motif" class="eyebrow">Crest Motif</label>
+            <select id="select-crest-motif" class="select-input"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 7: SCOUTING, TRANSFER & LOAN HUB MODAL (Bottom-Sheet on Mobile)
+       ============================================================ -->
+  <div class="modal-backdrop bottom-sheet-backdrop" id="transfer-hub-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card transfer-hub-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow" id="hub-window-eyebrow">Transfer Window · OPEN</span>
+          <h3>Scouting, Transfers &amp; Loans</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-transfer-hub">Close</button>
+      </div>
+
+      <div class="finance-bar">
+        <div class="finance-metrics">
+          <div class="fin-chip">Transfer Budget <strong id="fin-transfer-val">$1,200k</strong></div>
+          <div class="fin-chip">Wage Bill <strong id="fin-wage-val">$72k / $85k</strong></div>
+          <div class="fin-chip">Scout Reports <strong id="fin-scout-val">2</strong></div>
+        </div>
+        <div class="budget-converter">
+          <span class="player-role">Convert (1:50):</span>
+          <button class="btn btn-ghost btn-sm" id="btn-conv-to-wage" title="Move $50k from Transfer Budget to +$1k/wk Wage Cap">-$50k → +$1k/wk</button>
+          <button class="btn btn-ghost btn-sm" id="btn-conv-to-transfer" title="Move $1k/wk from Wage Cap to +$50k Transfer Budget">-$1k/wk → +$50k</button>
+        </div>
+      </div>
+
+      <div class="hub-status-line" id="hub-status-line"></div>
+
+      <div class="hub-tabs" role="tablist">
+        <button class="mini-tab active" data-htab="transfer" id="htab-transfer">Transfers (12)</button>
+        <button class="mini-tab" data-htab="loan" id="htab-loan">Loans (6)</button>
+        <button class="mini-tab" data-htab="free" id="htab-free">Free Agents (4)</button>
+        <button class="mini-tab" data-htab="squad" id="htab-squad">My Squad (Sell/Loan)</button>
+      </div>
+
+      <div class="hub-grid" id="hub-cards-grid"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 6B: MINIMALIST RPG PLAYER PROFILE MODAL (8-Axis Radar)
+       ============================================================ -->
+  <div class="modal-backdrop bottom-sheet-backdrop" id="player-profile-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card profile-modal-card">
+      <div class="card-header">
+        <div class="club-heading-row">
+          <canvas id="profile-kit-canvas" width="64" height="64"></canvas>
+          <div>
+            <span class="eyebrow" id="profile-role-eyebrow">MID · Box-to-Box</span>
+            <h3 id="profile-player-name">Player Name</h3>
+            <span class="player-role" id="profile-sub-meta">Lvl 3 · Permanent · $5k/wk</span>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-profile">Close</button>
+      </div>
+
+      <div class="xp-bar-row">
+        <span id="profile-lvl-label">Level 3</span>
+        <span id="profile-xp-label">60 / 120 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="profile-xp-bar" style="width:50%"></div></div>
+
+      <div class="profile-body-grid">
+        <div class="profile-radar-wrap">
+          <span class="eyebrow">8-Axis Attribute Radar (1–20)</span>
+          <canvas id="profile-radar-canvas" width="260" height="230"></canvas>
+        </div>
+
+        <div class="profile-details-col">
+          <div class="profile-ledger" id="profile-ledger"></div>
+          <div>
+            <span class="eyebrow">Recent Form (Last 5)</span>
+            <div class="form-dots-row" id="profile-form-dots"></div>
+          </div>
+          <div>
+            <span class="eyebrow">Honors &amp; Permanent Awards</span>
+            <div class="profile-awards-list" id="profile-awards-list"></div>
+          </div>
+          <div>
+            <span class="eyebrow">Unlocked RPG Traits</span>
+            <div class="profile-traits-list" id="profile-traits-list"></div>
+          </div>
+          <div>
+            <span class="eyebrow">Top Chemistry Partners</span>
+            <div class="profile-chem-list" id="profile-chem-list"></div>
+          </div>
+          <div>
+            <span class="eyebrow">Injury Ledger</span>
+            <div class="player-role" id="profile-injury-log">Clean bill of health this season.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 8C: SEASON ANALYTICS & PROGRESSION PLOT MAKER MODAL
+       ============================================================ -->
+  <div class="modal-backdrop bottom-sheet-backdrop" id="analytics-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card transfer-hub-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Season Telemetry &amp; Progression</span>
+          <h3>Analytics &amp; Plot Maker</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-analytics">Close</button>
+      </div>
+
+      <div class="analytics-controls">
+        <select id="an-chart-type" class="select-input" aria-label="Chart Type">
+          <option value="line">Chart: Line Trend</option>
+          <option value="scatter">Chart: Scatter Comparison</option>
+        </select>
+        <select id="an-scope" class="select-input" aria-label="Scope">
+          <option value="team">Scope: Team Season Arc</option>
+          <option value="players">Scope: Player Progression / Roster</option>
+        </select>
+        <select id="an-x-axis" class="select-input" aria-label="X-Axis">
+          <option value="matchday">X: Matchday</option>
+          <option value="minutes">X: Minutes</option>
+          <option value="possession">X: Possession %</option>
+          <option value="pressing">X: Pressing</option>
+        </select>
+        <select id="an-y-axis" class="select-input" aria-label="Y-Axis">
+          <option value="points">Y: Cumulative Points</option>
+          <option value="leaguePos">Y: League Position</option>
+          <option value="xgVsGoals">Y: Cumulative xG vs Goals</option>
+          <option value="avgRating">Y: Avg Rating</option>
+          <option value="attrGrowth">Y: Overall Rating</option>
+          <option value="fitness">Y: Fitness / Load</option>
+        </select>
+      </div>
+
+      <div class="analytics-player-bar" id="an-player-bar" hidden></div>
+
+      <div class="analytics-canvas-wrap">
+        <canvas id="analytics-canvas" width="680" height="310"></canvas>
+        <div class="canvas-tooltip" id="analytics-tooltip" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 11: DIRECTOR BATCH SIM DIGEST MODAL (Bottom Sheet on Mobile)
+       ============================================================ -->
+  <div class="modal-backdrop" id="batch-digest-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card bottom-sheet-modal batch-digest-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow">Director Mode · Batch Simulation</span>
+          <h3 id="batch-digest-title">Batch Sim Digest</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-batch-digest">Close</button>
+      </div>
+
+      <div class="batch-stop-banner" id="batch-stop-banner">
+        <strong id="batch-stop-title">Batch Completed</strong>
+        <span id="batch-stop-detail">All scheduled matchdays simulated cleanly.</span>
+      </div>
+
+      <div class="batch-kpi-grid" id="batch-kpi-grid"></div>
+
+      <div class="batch-section">
+        <span class="eyebrow">Match-by-Match Results</span>
+        <div class="batch-matches-list" id="batch-matches-list"></div>
+      </div>
+
+      <div class="batch-section">
+        <span class="eyebrow">Injuries &amp; RPG Level-Ups</span>
+        <div class="batch-alerts-list" id="batch-alerts-list"></div>
+      </div>
+
+      <div class="batch-digest-footer">
+        <button class="btn btn-primary" id="btn-batch-continue">Continue to Touchline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 13A: END-OF-SEASON AWARDS CEREMONY MODAL (Bottom Sheet on Mobile)
+       ============================================================ -->
+  <div class="modal-backdrop bottom-sheet-backdrop" id="season-awards-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card card bottom-sheet-modal awards-modal-card">
+      <div class="card-header">
+        <div>
+          <span class="eyebrow" id="awards-season-eyebrow">Season 1 · League Honors</span>
+          <h3>End-of-Season Awards Ceremony</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-close-awards">Close</button>
+      </div>
+
+      <div class="awards-major-grid" id="awards-major-grid"></div>
+
+      <div class="awards-tots-section">
+        <span class="eyebrow">Team of the Season (Best XI · 4-3-3)</span>
+        <div class="awards-tots-grid" id="awards-tots-grid"></div>
+      </div>
+
+      <div class="awards-bonus-note" id="awards-bonus-note"></div>
+
+      <div class="batch-digest-footer">
+        <button class="btn btn-primary" id="btn-awards-continue">Proceed to Pre-Season Window</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/data.js?v=19"></script>
+  <script defer src="js/audio.js?v=19"></script>
+  <script defer src="js/engine.js?v=19"></script>
+  <script defer src="js/renderer.js?v=19"></script>
+  <script defer src="js/app.js?v=19"></script>
+</body>
+</html>
