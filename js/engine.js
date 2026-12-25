@@ -1682,4 +1682,143 @@ window.Meadowline = window.Meadowline || {};
       teamOfSeason: teamOfSeason
     };
   };
+
+  /* ========================================================================
+     PHASE 16: SMART BEST-FIT XI, FATIGUE ROTATION & LIVE/HALFTIME ASSISTANT
+     ======================================================================== */
+  M.pickBestFitXI = function (roster, formation, managerPerks) {
+    var form = M.FORMATIONS[formation] || M.FORMATIONS['4-3-3'];
+    var healthy = roster.filter(function (p) { return (p.injuredWeeks || 0) === 0; });
+    roster.forEach(function (p) { p.starter = false; p.slotIndex = -1; });
+
+    var used = {};
+    form.slots.forEach(function (slot) {
+      // Priority 1: Healthy, >= 78% fitness, 100% natural positional fit, highest OVR
+      var tier1 = healthy.filter(function (p) {
+        return !used[p.id] && p.fitness >= 78 && M.getPositionalFit(p.pos, slot.role, managerPerks).pct === 100;
+      }).sort(function (a, b) { return M.computePlayerOverall(b) - M.computePlayerOverall(a) || b.fitness - a.fitness; });
+
+      // Priority 2: Healthy, 100% natural fit (any fitness), highest OVR * fitness
+      var tier2 = healthy.filter(function (p) {
+        return !used[p.id] && M.getPositionalFit(p.pos, slot.role, managerPerks).pct === 100;
+      }).sort(function (a, b) { return (M.computePlayerOverall(b) * b.fitness) - (M.computePlayerOverall(a) * a.fitness); });
+
+      // Priority 3: Best remaining healthy player by fit * OVR * fitness
+      var tier3 = healthy.filter(function (p) { return !used[p.id]; }).sort(function (a, b) {
+        var sa = M.computePlayerOverall(a) * M.getPositionalFit(a.pos, slot.role, managerPerks).mult * (0.5 + 0.5 * a.fitness / 100);
+        var sb = M.computePlayerOverall(b) * M.getPositionalFit(b.pos, slot.role, managerPerks).mult * (0.5 + 0.5 * b.fitness / 100);
+        return sb - sa;
+      });
+
+      var pick = tier1[0] || tier2[0] || tier3[0];
+      if (pick) {
+        pick.starter = true;
+        pick.slotIndex = slot.idx;
+        pick.regStatus = 'xi';
+        used[pick.id] = true;
+      }
+    });
+
+    // Register top 7 non-starters onto Matchday Bench
+    var nonStarters = roster.filter(function (p) { return !p.starter; }).sort(function (a, b) {
+      var ia = (a.injuredWeeks || 0) > 0 ? -1 : 0, ib = (b.injuredWeeks || 0) > 0 ? -1 : 0;
+      if (ia !== ib) return ib - ia;
+      return (M.computePlayerOverall(b) * (0.6 + 0.4 * b.fitness / 100)) - (M.computePlayerOverall(a) * (0.6 + 0.4 * a.fitness / 100));
+    });
+    nonStarters.forEach(function (p, i) { p.regStatus = i < 7 ? 'bench' : 'reserve'; });
+  };
+
+  M.rotateTiredStarters = function (roster, formation, managerPerks, threshold) {
+    var cut = threshold || 75;
+    var form = M.FORMATIONS[formation] || M.FORMATIONS['4-3-3'];
+    var rotated = 0;
+    var starters = roster.filter(function (p) { return p.starter; });
+
+    starters.forEach(function (st) {
+      if (st.fitness >= cut && (st.injuredWeeks || 0) === 0) return;
+      var slot = form.slots[st.slotIndex];
+      if (!slot) return;
+
+      var pool = roster.filter(function (p) {
+        return !p.starter && (p.injuredWeeks || 0) === 0 && p.fitness > st.fitness + 5;
+      }).sort(function (a, b) {
+        var fa = M.getPositionalFit(a.pos, slot.role, managerPerks).mult;
+        var fb = M.getPositionalFit(b.pos, slot.role, managerPerks).mult;
+        if (fb !== fa) return fb - fa;
+        return (b.fitness * 0.6 + M.computePlayerOverall(b) * 0.4) - (a.fitness * 0.6 + M.computePlayerOverall(a) * 0.4);
+      });
+
+      var rep = pool[0];
+      if (rep && M.getPositionalFit(rep.pos, slot.role, managerPerks).mult >= 0.85) {
+        var prevReg = rep.regStatus;
+        rep.starter = true;
+        rep.slotIndex = st.slotIndex;
+        rep.regStatus = 'xi';
+        st.starter = false;
+        st.slotIndex = -1;
+        st.regStatus = prevReg === 'bench' ? 'bench' : 'reserve';
+        rotated += 1;
+      }
+    });
+    return rotated;
+  };
+
+  MatchEngine.prototype.getTacticalDiagnosis = function () {
+    var hG = this.score.home, aG = this.score.away;
+    var hXg = this.stats.xg.home, aXg = this.stats.xg.away;
+    var totPoss = Math.max(1, this.stats.possTicks.home + this.stats.possTicks.away);
+    var homePoss = Math.round((this.stats.possTicks.home / totPoss) * 100);
+    var avgFit = this.homeOnPitch.reduce(function (s, p) { return s + p.fitness; }, 0) / Math.max(1, this.homeOnPitch.length);
+
+    if (aXg > hXg + 0.45 || aG > hG) {
+      if (this.homeTactics.defensiveLine >= 65) {
+        return {
+          headline: 'Exposed Behind High Line (' + aXg.toFixed(2) + ' xGA)',
+          detail: this.opponent.name + ' is finding space behind your defenders. Drop Line -14 and switch to Counter.',
+          actionLabel: 'Drop Line & Compact',
+          adjustments: { defensiveLine: Math.max(26, this.homeTactics.defensiveLine - 14), pressing: Math.max(35, this.homeTactics.pressing - 10), shout: 'drop-counter' }
+        };
+      }
+      return {
+        headline: 'Trailing on Score/Chances (' + hG + '–' + aG + ')',
+        detail: 'Low shot creation (' + hXg.toFixed(2) + ' xG). Push Mentality +14 and Exploit Flanks to stretch their block.',
+        actionLabel: 'Push Higher & Stretch',
+        adjustments: { mentality: Math.min(88, this.homeTactics.mentality + 14), tempo: Math.min(82, this.homeTactics.tempo + 10), shout: 'exploit-flanks' }
+      };
+    }
+
+    if (hG > aG && this.minute >= 45) {
+      return {
+        headline: 'Protecting a Lead (' + hG + '–' + aG + ' · Avg Fit ' + Math.round(avgFit) + '%)',
+        detail: 'Control possession and reduce stamina burn by slowing tempo and tightening your defensive line.',
+        actionLabel: 'Slow Tempo & Lock Down',
+        adjustments: { tempo: Math.max(30, this.homeTactics.tempo - 14), defensiveLine: Math.max(32, this.homeTactics.defensiveLine - 10), shout: 'slow-tempo' }
+      };
+    }
+
+    if (avgFit < 66) {
+      return {
+        headline: 'Squad Fatigue Rising (Avg Fit ' + Math.round(avgFit) + '%)',
+        detail: 'Red-zone injury risk is climbing. Ease Pressing -15 and slow Tempo to protect tired legs.',
+        actionLabel: 'Conserve Stamina',
+        adjustments: { pressing: Math.max(30, this.homeTactics.pressing - 15), tempo: Math.max(34, this.homeTactics.tempo - 10), shout: 'slow-tempo' }
+      };
+    }
+
+    if (hXg < 0.45 && this.minute >= 30) {
+      return {
+        headline: 'Struggling to Break Through (' + hXg.toFixed(2) + ' xG · ' + homePoss + '% Poss)',
+        detail: 'Your build-up is stalling outside the box. Raise Mentality +12 and Tempo +10 to force vertical runs.',
+        actionLabel: 'Boost Attacking Tempo',
+        adjustments: { mentality: Math.min(85, this.homeTactics.mentality + 12), tempo: Math.min(82, this.homeTactics.tempo + 10), shout: 'push-higher' }
+      };
+    }
+
+    return {
+      headline: 'Balanced Control (' + hXg.toFixed(2) + ' vs ' + aXg.toFixed(2) + ' xG)',
+      detail: 'Shape is holding well (' + homePoss + '% possession). Push wide overloads to turn pressure into goals.',
+      actionLabel: 'Exploit Flanks',
+      adjustments: { mentality: Math.min(78, this.homeTactics.mentality + 6), shout: 'exploit-flanks' }
+    };
+  };
 })(window.Meadowline);

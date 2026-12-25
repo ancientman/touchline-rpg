@@ -1990,10 +1990,10 @@ window.Meadowline = window.Meadowline || {};
      ======================================================================== */
   M.getPlayerRarityTier = function (player) {
     var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 70;
-    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#FFF0C2', rimB: '#D9A443', glow: 'rgba(226, 181, 90, 0.42)', bgA: '#2E2616', bgB: '#0D1311' };
-    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#B8F0D2', rimB: '#489E76', glow: 'rgba(72, 158, 118, 0.36)', bgA: '#153026', bgB: '#0B1412' };
-    if (ovr >= 68) return { id: 'blue', label: 'UNCOMMON', rimA: '#AEDAF0', rimB: '#4D8AA8', glow: 'rgba(92, 179, 206, 0.32)', bgA: '#142936', bgB: '#0B1318' };
-    return { id: 'bronze', label: 'COMMON', rimA: '#E5C3A8', rimB: '#946648', glow: 'rgba(180, 128, 96, 0.25)', bgA: '#291E18', bgB: '#0E1211' };
+    if (ovr >= 82) return { id: 'legendary', label: 'LEGENDARY', rimA: '#FFF3C4', rimB: '#E2B44A', glow: 'rgba(232, 196, 98, 0.50)', bgA: '#3A2E14', bgB: '#0D1411' };
+    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#F5E0A3', rimB: '#C9A44C', glow: 'rgba(201, 164, 76, 0.42)', bgA: '#2E2616', bgB: '#0D1311' };
+    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#B8F0D2', rimB: '#2E6F53', glow: 'rgba(46, 111, 83, 0.36)', bgA: '#153026', bgB: '#0B1412' };
+    return { id: 'bronze', label: 'COMMON', rimA: '#AEDAF0', rimB: '#4D8AA8', glow: 'rgba(92, 179, 206, 0.28)', bgA: '#162832', bgB: '#0B1318' };
   };
 
   M.drawPlayerPortrait = function (canvas, player, clubKit) {

@@ -32,6 +32,8 @@
     cupPending: false,
     clubIdentity: null,
     clubDNA: null,
+    managerProfile: { name: 'E. Vance', nationality: 'ENG', philosophy: 'Balanced' },
+    onboarded: true,
     finances: { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' },
     scoutReports: 2,
     transferMarket: [],
@@ -56,6 +58,9 @@
   var activeRosterFilter = 'all';
   var activeRpgTab = 'squad';
   var activeRpgSquadFilter = 'xi';
+  var activeSlotId = 'slot_1';
+  var needsOnboarding = false;
+  var pbDraft = null;
   var activePresetId = null;
   var selectedCustomSlot = 0;
   var analyticsSelectedPlayers = [];
@@ -88,54 +93,81 @@
     }
   }
 
+  function hydrateLoadedCareer(parsed) {
+    state = parsed;
+    if (!state.slotRoles) state.slotRoles = M.createDefaultSlotRoles();
+    if (!state.manager) state.manager = { level: 1, xp: 0, xpToNext: 100, skillPoints: 1, perks: [] };
+    if (!state.managerProfile) state.managerProfile = Object.assign({}, M.DEFAULT_MANAGER_PROFILE);
+    if (!state.setPiece) state.setPiece = { routine: 'near-post', takerId: 'p8' };
+    if (!state.chemistry) state.chemistry = {};
+    if (!state.cup) state.cup = M.createCupBracket();
+    if (!state.clubIdentity) state.clubIdentity = Object.assign({}, M.DEFAULT_USER_IDENTITY);
+    M.applyUserClubIdentity(state.clubIdentity);
+    M.hydrateRosterPhase7(state.roster);
+    if (!state.clubDNA) state.clubDNA = M.createInitialClubDNA();
+    M.applyClubDNA(state.clubDNA);
+    if (!state.finances) state.finances = { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' };
+    if (state.finances.wageBudget < 115 && state.roster.length >= 22) state.finances.wageBudget = 115;
+    if (!state.strategy) state.strategy = { buildUpFocus: 'balanced', pressingTrigger: 'always', markingStyle: 'zonal' };
+    if (!state.matchMode) state.matchMode = 'touchline';
+    if (!state.appMode) state.appMode = 'touchline';
+    if (!state.matchPlans) state.matchPlans = Object.assign({}, M.DEFAULT_MATCH_PLANS);
+    if (!state.tacticalOverlays) state.tacticalOverlays = { lines: false, traps: false, runs: false };
+    if (!Array.isArray(state.customPresets)) state.customPresets = [null, null, null];
+    if (!Array.isArray(state.analytics)) state.analytics = [];
+    if (typeof state.scoutReports !== 'number') state.scoutReports = 2;
+    if (!state.transferMarket || !state.transferMarket.length) {
+      state.transferMarket = M.generateTransferMarket(state.season || 1, 'init');
+    }
+    if (!state.hallOfFame) state.hallOfFame = M.createInitialHallOfFame();
+    if (!Array.isArray(state.hallOfFame.seasonArchives)) state.hallOfFame.seasonArchives = [];
+    if (!state.hallOfFame.allTimeRecords) {
+      state.hallOfFame.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
+    }
+    if (!state.currentWeather) state.currentWeather = M.pickMatchWeather(state.season * 10 + state.matchdayIdx);
+  }
+
   function loadState() {
     try {
+      // 1. Primary Phase 15D 3-slot save container (touchline_rpg_saves_v1)
+      var container = M.readMultiSaveContainer();
+      activeSlotId = container.activeSlotId || 'slot_1';
+      var activeRec = container.slots[activeSlotId];
+      if (activeRec && activeRec.careerState && Array.isArray(activeRec.careerState.roster) && activeRec.careerState.roster.length >= 11) {
+        hydrateLoadedCareer(activeRec.careerState);
+        needsOnboarding = false;
+        return;
+      }
+
+      // 2. Non-destructive migration from legacy single-slot save (meadowline_save_v4)
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.roster) && parsed.roster.length >= 14 && Array.isArray(parsed.schedule) && parsed.schedule.length === 10) {
-          state = parsed;
-          if (!state.slotRoles) state.slotRoles = M.createDefaultSlotRoles();
-          if (!state.manager) state.manager = { level: 1, xp: 0, xpToNext: 100, skillPoints: 1, perks: [] };
-          if (!state.setPiece) state.setPiece = { routine: 'near-post', takerId: 'p8' };
-          if (!state.chemistry) state.chemistry = {};
-          if (!state.cup) state.cup = M.createCupBracket();
-          if (!state.clubIdentity) state.clubIdentity = Object.assign({}, M.DEFAULT_USER_IDENTITY);
-          M.applyUserClubIdentity(state.clubIdentity);
-          M.hydrateRosterPhase7(state.roster);
-          if (!state.clubDNA) state.clubDNA = M.createInitialClubDNA();
-          M.applyClubDNA(state.clubDNA);
-          if (!state.finances) state.finances = { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' };
-          if (state.finances.wageBudget < 115 && state.roster.length >= 22) state.finances.wageBudget = 115;
-          if (!state.strategy) state.strategy = { buildUpFocus: 'balanced', pressingTrigger: 'always', markingStyle: 'zonal' };
-          if (!state.matchMode) state.matchMode = 'touchline';
-          if (!state.appMode) state.appMode = 'touchline';
-          if (!state.matchPlans) state.matchPlans = Object.assign({}, M.DEFAULT_MATCH_PLANS);
-          if (!state.tacticalOverlays) state.tacticalOverlays = { lines: false, traps: false, runs: false };
-          if (!Array.isArray(state.customPresets)) state.customPresets = [null, null, null];
-          if (!Array.isArray(state.analytics)) state.analytics = [];
-          if (typeof state.scoutReports !== 'number') state.scoutReports = 2;
-          if (!state.transferMarket || !state.transferMarket.length) {
-            state.transferMarket = M.generateTransferMarket(state.season || 1, 'init');
-          }
-          if (!state.hallOfFame) state.hallOfFame = M.createInitialHallOfFame();
-          if (!Array.isArray(state.hallOfFame.seasonArchives)) state.hallOfFame.seasonArchives = [];
-          if (!state.hallOfFame.allTimeRecords) {
-            state.hallOfFame.allTimeRecords = { matches: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, bestPts: 0, bestPtsSeason: null };
-          }
-          if (!state.currentWeather) state.currentWeather = M.pickMatchWeather(state.season * 10 + state.matchdayIdx);
+          hydrateLoadedCareer(parsed);
+          needsOnboarding = false;
+          saveState();
           return;
         }
       }
     } catch (e) {}
-    resetCareer();
+
+    // 3. Brand-new first boot: initialize fresh career & trigger onboarding Profile Builder
+    resetCareer(true);
+    needsOnboarding = true;
   }
 
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      var container = M.readMultiSaveContainer();
+      container.activeSlotId = activeSlotId || 'slot_1';
+      container.slots[container.activeSlotId] = M.buildSaveSlotRecord(state);
+      M.writeMultiSaveContainer(container);
+    } catch (e) {}
   }
 
-  function resetCareer() {
+  function resetCareer(skipSave) {
     state = {
       season: 1,
       matchdayIdx: 0,
@@ -158,6 +190,8 @@
       cupPending: false,
       clubIdentity: Object.assign({}, M.DEFAULT_USER_IDENTITY),
       clubDNA: M.createInitialClubDNA(),
+      managerProfile: Object.assign({}, M.DEFAULT_MANAGER_PROFILE),
+      onboarded: !skipSave,
       finances: { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' },
       scoutReports: 2,
       transferMarket: M.generateTransferMarket(1, 'open'),
@@ -168,7 +202,7 @@
     M.hydrateRosterPhase7(state.roster);
     M.applyUserClubIdentity(state.clubIdentity);
     M.applyClubDNA(state.clubDNA);
-    saveState();
+    if (!skipSave) saveState();
   }
 
   /* ------------------------------------------------------------------------
@@ -580,6 +614,10 @@
     if ($('sp-badge')) {
       $('sp-badge').textContent = sp + ' SP';
       $('sp-badge').className = 'sp-dot' + (sp > 0 ? '' : ' empty');
+    }
+    if ($('saves-btn-label')) {
+      var slotNum = (activeSlotId || 'slot_1').replace('slot_', '');
+      $('saves-btn-label').textContent = 'Saves (S' + slotNum + ')';
     }
     updateAudioButton();
   }
@@ -1134,6 +1172,312 @@
   }
 
   /* ========================================================================
+     PHASE 15C & 15D: MANAGER/CLUB PROFILE BUILDER & 3-SLOT SAVE DRAWER
+     ======================================================================== */
+  function openProfileBuilder(isOnboarding) {
+    M.Audio.playClick();
+    var prof = state.managerProfile || M.DEFAULT_MANAGER_PROFILE;
+    var cid = state.clubIdentity || M.DEFAULT_USER_IDENTITY;
+    pbDraft = {
+      isOnboarding: !!isOnboarding,
+      mgrName: prof.name || 'E. Vance',
+      mgrNat: prof.nationality || 'ENG',
+      mgrPhil: prof.philosophy || 'Balanced',
+      clubName: cid.name || 'Alderbrook FC',
+      clubCode: (cid.short || 'ALD').slice(0, 3).toUpperCase(),
+      crestShape: (['shield', 'laurel', 'crown', 'diamond'].indexOf(cid.crestShape) !== -1) ? cid.crestShape : 'shield',
+      primary: cid.primary || '#6BA3BE',
+      secondary: cid.secondary || '#2E4D5C'
+    };
+
+    var natSel = $('pb-mgr-nat');
+    if (natSel && !natSel.options.length) {
+      M.MANAGER_NATIONALITIES.forEach(function (n) { natSel.add(new Option(n, n)); });
+    }
+    var philSel = $('pb-mgr-phil');
+    if (philSel && !philSel.options.length) {
+      M.MANAGER_PHILOSOPHIES.forEach(function (ph) { philSel.add(new Option(ph.name, ph.id)); });
+    }
+
+    $('pb-eyebrow').textContent = isOnboarding
+      ? 'Welcome to touchline-RPG · First-Run Identity & Philosophy'
+      : 'Edit Manager & Club Identity · Live Kit & Crest Preview';
+    $('btn-save-profile-builder').textContent = isOnboarding
+      ? 'Begin Career & Save to Slot ' + activeSlotId.replace('slot_', '')
+      : 'Save Profile & Apply Kit Colors';
+
+    renderProfileBuilder();
+    $('profile-builder-modal').hidden = false;
+  }
+
+  function closeProfileBuilder() {
+    $('profile-builder-modal').hidden = true;
+    if (needsOnboarding) {
+      needsOnboarding = false;
+      state.onboarded = true;
+      saveState();
+    }
+  }
+
+  function renderProfileBuilder() {
+    if (!pbDraft) return;
+    $('pb-mgr-name').value = pbDraft.mgrName;
+    $('pb-mgr-nat').value = pbDraft.mgrNat;
+    $('pb-mgr-phil').value = pbDraft.mgrPhil;
+    $('pb-club-name').value = pbDraft.clubName;
+    $('pb-club-code').value = pbDraft.clubCode;
+    $('pb-crest-shape').value = pbDraft.crestShape;
+
+    var philObj = M.MANAGER_PHILOSOPHIES.find(function (x) { return x.id === pbDraft.mgrPhil; }) || M.MANAGER_PHILOSOPHIES[4];
+    $('pb-preview-club').textContent = (pbDraft.clubName || 'Alderbrook FC') + ' (' + (pbDraft.clubCode || 'ALD') + ')';
+    $('pb-preview-mgr').textContent = (pbDraft.mgrName || 'E. Vance') + ' (' + pbDraft.mgrNat + ') · ' + philObj.name;
+    $('pb-philosophy-bonus').textContent = philObj.bonus;
+
+    $('pb-crest-preview').innerHTML = M.renderClubCrest(M.CLUBS[0], 66, {
+      primary: pbDraft.primary,
+      secondary: pbDraft.secondary,
+      crestShape: pbDraft.crestShape,
+      short: pbDraft.clubCode
+    });
+    var samplePlayer = state.roster[7] || state.roster[0];
+    if (samplePlayer && $('pb-portrait-preview')) {
+      M.drawPlayerPortrait($('pb-portrait-preview'), samplePlayer, {
+        primary: pbDraft.primary,
+        secondary: pbDraft.secondary,
+        pattern: (state.clubIdentity && state.clubIdentity.pattern) || 'shoulder-yoke'
+      });
+    }
+
+    function paintSwatches(elId, key) {
+      var wrap = $(elId);
+      wrap.innerHTML = '';
+      M.TWILIGHT_SWATCHES.forEach(function (sw) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-swatch-btn' + (pbDraft[key].toUpperCase() === sw.hex.toUpperCase() ? ' active' : '');
+        btn.style.background = sw.hex;
+        btn.title = sw.name;
+        btn.addEventListener('click', function () {
+          M.Audio.playClick();
+          pbDraft[key] = sw.hex;
+          renderProfileBuilder();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+    paintSwatches('pb-primary-swatches', 'primary');
+    paintSwatches('pb-secondary-swatches', 'secondary');
+  }
+
+  function applyProfileBuilder() {
+    if (!pbDraft) return;
+    M.Audio.playClick();
+    var prevPhil = state.managerProfile ? state.managerProfile.philosophy : null;
+    state.managerProfile = {
+      name: (pbDraft.mgrName || 'E. Vance').trim() || 'E. Vance',
+      nationality: pbDraft.mgrNat || 'ENG',
+      philosophy: pbDraft.mgrPhil || 'Balanced'
+    };
+    if (!state.clubIdentity) state.clubIdentity = Object.assign({}, M.DEFAULT_USER_IDENTITY);
+    state.clubIdentity.name = (pbDraft.clubName || 'Alderbrook FC').trim() || 'Alderbrook FC';
+    state.clubIdentity.short = (pbDraft.clubCode || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || state.clubIdentity.name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'ALD';
+    state.clubIdentity.crestShape = pbDraft.crestShape || 'shield';
+    state.clubIdentity.primary = pbDraft.primary || '#6BA3BE';
+    state.clubIdentity.secondary = pbDraft.secondary || '#2E4D5C';
+    state.onboarded = true;
+    needsOnboarding = false;
+
+    // Apply tactical philosophy starting formation & slider familiarity on onboarding or change
+    if (pbDraft.isOnboarding || prevPhil !== state.managerProfile.philosophy) {
+      var philObj = M.MANAGER_PHILOSOPHIES.find(function (x) { return x.id === state.managerProfile.philosophy; });
+      if (philObj) {
+        state.formation = philObj.formation;
+        state.tactics = Object.assign({}, philObj.tactics);
+        autoPickBestXI();
+      }
+    }
+
+    M.applyUserClubIdentity(state.clubIdentity);
+    saveState();
+    $('profile-builder-modal').hidden = true;
+    updateTopbar();
+    if (state.appMode === 'rpg' && !state.preseason) {
+      renderRpgHub();
+      showScreen('rpg-hub');
+    } else if (!state.preseason) {
+      renderPrematch();
+    }
+  }
+
+  function setSavesStatus(msg, isErr) {
+    var el = $('saves-io-status');
+    if (!el) return;
+    el.className = 'save-io-status ' + (isErr ? 'err' : 'ok');
+    el.textContent = msg;
+  }
+
+  function openSavesModal() {
+    M.Audio.playClick();
+    saveState(); // ensure active slot is fresh before displaying
+    renderSavesModal();
+    $('saves-modal').hidden = false;
+  }
+
+  function closeSavesModal() {
+    $('saves-modal').hidden = true;
+  }
+
+  function renderSavesModal() {
+    var container = M.readMultiSaveContainer();
+    var grid = $('saves-slots-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    ['slot_1', 'slot_2', 'slot_3'].forEach(function (sid, idx) {
+      var rec = container.slots[sid];
+      var isActive = activeSlotId === sid;
+      var card = document.createElement('div');
+      card.className = 'save-slot-card' + (isActive ? ' active-slot' : '');
+
+      if (rec && rec.profile && rec.meta) {
+        var club = rec.profile.club || {};
+        var mgr = rec.profile.manager || {};
+        var crestHtml = M.renderClubCrest(M.CLUBS[0], 36, {
+          primary: club.primaryColor || '#6BA3BE',
+          secondary: club.secondaryColor || '#2E4D5C',
+          crestShape: club.crestShape || 'shield',
+          short: club.code || 'ALD'
+        });
+        var dtStr = rec.meta.updatedAt ? new Date(rec.meta.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Saved';
+        card.innerHTML =
+          '<div class="slot-head">' + crestHtml + '<div><strong>Slot ' + (idx + 1) + (isActive ? ' · ACTIVE' : '') + '</strong><div class="player-role">' + (club.name || 'Club') + ' (' + (club.code || 'FC') + ')</div></div></div>' +
+          '<div class="slot-meta-lines">' +
+            '<span>Manager: <strong>' + (mgr.name || 'E. Vance') + '</strong> (' + (mgr.nationality || 'ENG') + ' · L' + (mgr.level || 1) + ')</span>' +
+            '<span>Season ' + rec.meta.season + ' · MD ' + rec.meta.matchday + ' · ' + ordinal(rec.meta.leaguePosition || 1) + '</span>' +
+            '<span>Philosophy: ' + (mgr.philosophy || 'Balanced') + '</span>' +
+            '<span>Updated: ' + dtStr + '</span>' +
+          '</div>' +
+          '<div class="slot-actions">' +
+            (!isActive ? '<button type="button" class="btn btn-primary btn-sm" data-slot-load="' + sid + '">Load</button>' : '<button type="button" class="btn btn-tactile btn-sm" data-slot-save="' + sid + '">Save Now</button>') +
+            (!isActive ? '<button type="button" class="btn btn-tactile btn-sm" data-slot-save="' + sid + '">Overwrite</button>' : '') +
+            '<button type="button" class="btn btn-ghost btn-sm" data-slot-del="' + sid + '">Delete</button>' +
+          '</div>';
+      } else {
+        card.innerHTML =
+          '<div class="slot-head"><div><strong>Slot ' + (idx + 1) + (isActive ? ' · ACTIVE' : ' · Empty') + '</strong><div class="player-role">Available Career Slot</div></div></div>' +
+          '<div class="slot-meta-lines"><span>Save your current career here or start a brand-new club.</span></div>' +
+          '<div class="slot-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-slot-new="' + sid + '">New Career</button>' +
+            '<button type="button" class="btn btn-tactile btn-sm" data-slot-save="' + sid + '">Save Current</button>' +
+          '</div>';
+      }
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('[data-slot-load]').forEach(function (b) {
+      b.addEventListener('click', function () { loadSaveSlot(b.dataset.slotLoad); });
+    });
+    grid.querySelectorAll('[data-slot-save]').forEach(function (b) {
+      b.addEventListener('click', function () { overwriteSaveSlot(b.dataset.slotSave); });
+    });
+    grid.querySelectorAll('[data-slot-del]').forEach(function (b) {
+      b.addEventListener('click', function () { deleteSaveSlot(b.dataset.slotDel); });
+    });
+    grid.querySelectorAll('[data-slot-new]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        activeSlotId = b.dataset.slotNew;
+        resetCareer(true);
+        closeSavesModal();
+        openProfileBuilder(true);
+      });
+    });
+  }
+
+  function loadSaveSlot(slotId) {
+    var container = M.readMultiSaveContainer();
+    var rec = container.slots[slotId];
+    if (!rec || !rec.careerState) return;
+    M.Audio.playClick();
+    activeSlotId = slotId;
+    container.activeSlotId = slotId;
+    M.writeMultiSaveContainer(container);
+    hydrateLoadedCareer(rec.careerState);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateTopbar();
+    if (state.preseason) { renderPreSeason(); showScreen('preseason'); }
+    else if (state.appMode === 'rpg') { renderRpgHub(); showScreen('rpg-hub'); }
+    else { renderPrematch(); showScreen('prematch'); }
+    setSavesStatus('✓ Loaded Slot ' + slotId.replace('slot_', '') + ' (' + state.clubIdentity.name + ' · S' + state.season + ' MD ' + (state.matchdayIdx + 1) + ').', false);
+    renderSavesModal();
+  }
+
+  function overwriteSaveSlot(slotId) {
+    M.Audio.playClick();
+    activeSlotId = slotId;
+    saveState();
+    updateTopbar();
+    setSavesStatus('✓ Saved current career to Slot ' + slotId.replace('slot_', '') + '.', false);
+    renderSavesModal();
+  }
+
+  function deleteSaveSlot(slotId) {
+    M.Audio.playClick();
+    var container = M.readMultiSaveContainer();
+    container.slots[slotId] = null;
+    M.writeMultiSaveContainer(container);
+    setSavesStatus('Deleted Slot ' + slotId.replace('slot_', '') + '.', false);
+    renderSavesModal();
+  }
+
+  function exportMultiSlotSave() {
+    M.Audio.playClick();
+    saveState();
+    var container = M.readMultiSaveContainer();
+    var blob = new Blob([JSON.stringify(container, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var stamp = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
+    a.href = url;
+    a.download = 'touchline-rpg-saves-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setSavesStatus('✓ Exported all 3 career slots (.json) cleanly.', false);
+  }
+
+  function importMultiSlotSave(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var parsed = JSON.parse(ev.target.result);
+        var check = M.validateImportedSavePayload(parsed);
+        if (!check.ok) throw new Error(check.error);
+        if (check.kind === 'multi') {
+          M.writeMultiSaveContainer(check.payload);
+          activeSlotId = check.payload.activeSlotId || 'slot_1';
+          var rec = check.payload.slots[activeSlotId] || check.payload.slots.slot_1 || check.payload.slots.slot_2 || check.payload.slots.slot_3;
+          if (rec && rec.careerState) hydrateLoadedCareer(rec.careerState);
+        } else {
+          hydrateLoadedCareer(check.payload);
+          saveState();
+        }
+        updateTopbar();
+        if (state.preseason) { renderPreSeason(); showScreen('preseason'); }
+        else if (state.appMode === 'rpg') { renderRpgHub(); showScreen('rpg-hub'); }
+        else { renderPrematch(); showScreen('prematch'); }
+        renderSavesModal();
+        M.Audio.playClick();
+        setSavesStatus('✓ Restored career save (' + state.clubIdentity.name + ' · S' + state.season + ' MD ' + (state.matchdayIdx + 1) + ')!', false);
+      } catch (err) {
+        setSavesStatus('Import failed: ' + (err && err.message ? err.message : 'Invalid JSON.'), true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ========================================================================
      CLUB IDENTITY CUSTOMIZER MODAL (Phase 5)
      ======================================================================== */
   function openClubCustomizer() {
@@ -1319,6 +1663,11 @@
     $('val-tempo').textContent = M.describeSlider('tempo', t.tempo);
     $('val-line').textContent = M.describeSlider('defensiveLine', t.defensiveLine);
 
+    if ($('eff-mentality')) $('eff-mentality').textContent = M.describeSliderEffect('mentality', t.mentality);
+    if ($('eff-pressing')) $('eff-pressing').textContent = M.describeSliderEffect('pressing', t.pressing);
+    if ($('eff-tempo')) $('eff-tempo').textContent = M.describeSliderEffect('tempo', t.tempo);
+    if ($('eff-line')) $('eff-line').textContent = M.describeSliderEffect('defensiveLine', t.defensiveLine);
+
     var opp = currentOpponent();
     var wObj = M.WEATHER_TYPES[state.currentWeather] || M.WEATHER_TYPES.clear;
     var cf = M.evaluateCounterFit(opp, state.tactics, state.strategy, getCurrentSlotRoles());
@@ -1335,6 +1684,57 @@
     else notes.push('A <strong>Pressing FWD</strong> disrupts ' + opp.name + '\'s buildup.');
     if (wObj.id === 'heavy-turf') notes.push('Heavy Turf increases fatigue — consider calmer Tempo & Pressing.');
     $('tactical-advisory').innerHTML = notes.join(' ');
+    renderReadinessCard();
+  }
+
+  function renderReadinessCard() {
+    var alertsEl = $('readiness-alerts');
+    var badgeEl = $('readiness-badge');
+    if (!alertsEl || !badgeEl) return;
+
+    var form = M.FORMATIONS[state.formation] || M.FORMATIONS['4-3-3'];
+    var starters = state.roster.filter(function (p) { return p.starter; });
+    var tired = starters.filter(function (p) { return p.fitness < 75; });
+    var outOfPos = starters.filter(function (p) {
+      var sl = form.slots[p.slotIndex];
+      return sl && M.getPositionalFit(p.pos, sl.role, state.manager.perks).pct < 100;
+    });
+    var unspentSp = (state.manager && state.manager.skillPoints) || 0;
+
+    var chips = [];
+    if (tired.length > 0) chips.push('<span class="readiness-chip">⚠ ' + tired.length + ' Tired Starter' + (tired.length > 1 ? 's' : '') + ' (&lt;75% fit)</span>');
+    if (outOfPos.length > 0) chips.push('<span class="readiness-chip">⚠ ' + outOfPos.length + ' Out-of-Position</span>');
+    if (unspentSp > 0) chips.push('<span class="readiness-chip is-gold">★ ' + unspentSp + ' Unspent Manager SP</span>');
+
+    if (!chips.length) {
+      chips.push('<span class="readiness-chip is-ok">✓ All 11 Starters Fit (≥75%) &amp; 100% Natural Fit</span>');
+      badgeEl.className = 'readiness-badge';
+      badgeEl.textContent = 'Match Ready';
+    } else {
+      badgeEl.className = 'readiness-badge has-alerts';
+      badgeEl.textContent = chips.length + ' Alert' + (chips.length > 1 ? 's' : '');
+    }
+    alertsEl.innerHTML = chips.join('');
+
+    var opp = currentOpponent();
+    var arch = opp.aiArchetype || 'Balanced';
+    var blueprint = M.COUNTER_TACTICS[arch] || M.COUNTER_TACTICS['Chameleon Tactician'];
+    if ($('readiness-counter-note')) {
+      $('readiness-counter-note').textContent = blueprint.label + ': ' + blueprint.reason;
+    }
+  }
+
+  function applyCounterTactic() {
+    M.Audio.playClick();
+    var opp = currentOpponent();
+    var arch = opp.aiArchetype || 'Chameleon Tactician';
+    var bp = M.COUNTER_TACTICS[arch] || M.COUNTER_TACTICS['Chameleon Tactician'];
+    state.formation = bp.formation;
+    state.tactics = Object.assign({}, bp.tactics);
+    state.strategy = Object.assign({}, bp.strategy);
+    autoPickBestXI();
+    saveState();
+    renderPrematch();
   }
 
   /* ========================================================================
@@ -1841,36 +2241,22 @@
   }
 
   function autoPickBestXI() {
-    var form = M.FORMATIONS[state.formation] || M.FORMATIONS['4-3-3'];
-    var healthy = state.roster.filter(function (p) { return (p.injuredWeeks || 0) === 0; });
-    state.roster.forEach(function (p) { p.starter = false; p.slotIndex = -1; });
-
-    function scoreForRole(p, role) {
-      var base = role === 'GK' ? p.defending * 1.4 + p.composure
-        : role === 'DEF' ? p.defending * 1.3 + p.pace * 0.7 + p.passing * 0.7 + p.composure * 0.8
-        : role === 'MID' ? p.passing * 1.3 + p.composure * 1.1 + p.stamina * 0.8 + p.defending * 0.6
-        : p.finishing * 1.3 + p.pace * 1.1 + p.composure * 0.8 + p.passing * 0.6;
-      return base * M.getPositionalFit(p.pos, role, state.manager.perks).mult * (0.55 + 0.45 * (p.fitness / 100));
-    }
-    var used = {};
-    form.slots.forEach(function (slot) {
-      var candidates = healthy.filter(function (p) { return !used[p.id]; })
-        .sort(function (a, b) { return scoreForRole(b, slot.role) - scoreForRole(a, slot.role); });
-      if (candidates.length > 0) { candidates[0].starter = true; candidates[0].slotIndex = slot.idx; candidates[0].regStatus = 'xi'; used[candidates[0].id] = true; }
-    });
-    // Register top 7 non-starters onto Matchday Bench, remaining into Reserves
-    var nonStarters = state.roster.filter(function (p) { return !p.starter; })
-      .sort(function (a, b) {
-        var injA = (a.injuredWeeks || 0) > 0 ? -1 : 0;
-        var injB = (b.injuredWeeks || 0) > 0 ? -1 : 0;
-        if (injA !== injB) return injB - injA;
-        return M.computePlayerOverall(b) - M.computePlayerOverall(a);
-      });
-    nonStarters.forEach(function (p, i) { p.regStatus = i < 7 ? 'bench' : 'reserve'; });
+    M.pickBestFitXI(state.roster, state.formation, state.manager.perks);
     selectedSlotIdx = null; selectedRosterId = null;
     saveState();
     renderMiniPitch();
     renderRosterTable();
+    renderReadinessCard();
+  }
+
+  function rotateTiredXI() {
+    M.Audio.playClick();
+    M.rotateTiredStarters(state.roster, state.formation, state.manager.perks, 75);
+    selectedSlotIdx = null; selectedRosterId = null;
+    saveState();
+    renderMiniPitch();
+    renderRosterTable();
+    renderReadinessCard();
   }
 
   function toggleBenchReserve(playerId) {
@@ -2011,6 +2397,7 @@
     statusEl.textContent = valid ? 'Starting XI Ready (11 / 11)' : 'Assign all 11 slots (' + allStarters.length + '/11)';
     statusEl.className = valid ? 'xi-status' : 'xi-status invalid';
     $('btn-kickoff').disabled = !valid;
+    renderReadinessCard();
   }
 
   /* ========================================================================
@@ -2335,6 +2722,8 @@
       'Score: ' + M.CLUBS[0].name + ' ' + engine.score.home + ' – ' + engine.score.away + ' ' + engine.opponent.name + '.' +
       (maestro ? ' Locker Room Maestro active (+40% buff, -50% trade-off)!' : ' Pick a 2nd-half approach before resuming.');
 
+    renderLiveAssistant();
+
     M.HALFTIME_TALKS.forEach(function (talk) {
       var btn = document.createElement('button');
       btn.className = 'talk-card';
@@ -2574,8 +2963,40 @@
     $('live-tactic-note').textContent = 'Shape: ' + state.formation + '. Weather: ' + (engine && engine.weather ? engine.weather.name : 'Clear') + '.';
   }
 
+  function renderLiveAssistant() {
+    if (!engine || !engine.getTacticalDiagnosis) return;
+    var diag = engine.getTacticalDiagnosis();
+    if ($('live-diag-title')) $('live-diag-title').textContent = diag.headline;
+    if ($('live-diag-detail')) $('live-diag-detail').textContent = diag.detail;
+    if ($('btn-live-apply-diag')) $('btn-live-apply-diag').textContent = diag.actionLabel || 'Apply Adjustment';
+    if ($('ht-diag-title')) $('ht-diag-title').textContent = diag.headline;
+    if ($('ht-diag-detail')) $('ht-diag-detail').textContent = diag.detail;
+    if ($('btn-ht-apply-diag')) $('btn-ht-apply-diag').textContent = diag.actionLabel || 'Apply Tactical Adjustment';
+  }
+
+  function applyAssistantAdjustment() {
+    if (!engine || !engine.getTacticalDiagnosis) return;
+    M.Audio.playClick();
+    var diag = engine.getTacticalDiagnosis();
+    var adj = diag.adjustments || {};
+    ['mentality', 'pressing', 'tempo', 'defensiveLine'].forEach(function (k) {
+      if (typeof adj[k] === 'number') state.tactics[k] = adj[k];
+    });
+    engine.updateHomeTactics(state.tactics);
+    if (adj.shout && engine.triggerTouchlineShout) engine.triggerTouchlineShout(adj.shout);
+    $('live-mentality').value = state.tactics.mentality;
+    $('live-pressing').value = state.tactics.pressing;
+    $('live-tempo').value = state.tactics.tempo;
+    $('live-line').value = state.tactics.defensiveLine;
+    updateLiveSliderLabels();
+    renderLiveShouts();
+    renderMatchUI();
+    saveState();
+  }
+
   function renderMatchUI() {
     if (!engine) return;
+    renderLiveAssistant();
     $('sb-home-goals').textContent = engine.score.home;
     $('sb-away-goals').textContent = engine.score.away;
     $('sb-clock').textContent = (engine.minute < 10 ? '0' : '') + engine.minute + '\'';
@@ -3390,6 +3811,31 @@
     $('btn-ptab-telemetry').addEventListener('click', function () { M.Audio.playClick(); switchPostTab('telemetry'); });
 
     $('btn-auto-xi').addEventListener('click', function () { M.Audio.playClick(); autoPickBestXI(); });
+    $('btn-rotate-tired').addEventListener('click', rotateTiredXI);
+    $('btn-apply-counter').addEventListener('click', applyCounterTactic);
+    $('btn-live-apply-diag').addEventListener('click', applyAssistantAdjustment);
+    $('btn-ht-apply-diag').addEventListener('click', applyAssistantAdjustment);
+
+    // Phase 16D: Decluttered Top-Right Utility Menu Drawer
+    function setUtilityMenuOpen(open) {
+      var dr = $('utility-menu-drawer');
+      var btn = $('btn-utility-menu');
+      if (!dr || !btn) return;
+      dr.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    $('btn-utility-menu').addEventListener('click', function (e) {
+      e.stopPropagation();
+      M.Audio.playClick();
+      setUtilityMenuOpen($('utility-menu-drawer').hidden);
+    });
+    document.addEventListener('click', function (e) {
+      var wrap = $('utility-menu-wrap');
+      if (wrap && !wrap.contains(e.target)) setUtilityMenuOpen(false);
+    });
+    $('utility-menu-drawer').querySelectorAll('.drawer-item').forEach(function (item) {
+      item.addEventListener('click', function () { setUtilityMenuOpen(false); });
+    });
     $('btn-transfer-hub').addEventListener('click', openTransferHub);
     $('btn-close-transfer-hub').addEventListener('click', closeTransferHub);
     $('transfer-hub-modal').addEventListener('click', function (e) { if (e.target === $('transfer-hub-modal')) closeTransferHub(); });
@@ -3472,6 +3918,30 @@
     $('btn-preseason-skills').addEventListener('click', openSkillTree);
     $('btn-skill-tree').addEventListener('click', openSkillTree);
     $('btn-close-skill-tree').addEventListener('click', closeSkillTree);
+    $('btn-open-saves').addEventListener('click', openSavesModal);
+    $('brand-crest-wrap').addEventListener('click', function () { openProfileBuilder(false); });
+    $('btn-close-saves').addEventListener('click', closeSavesModal);
+    $('saves-modal').addEventListener('click', function (e) { if (e.target === $('saves-modal')) closeSavesModal(); });
+    $('btn-saves-edit-profile').addEventListener('click', function () { closeSavesModal(); openProfileBuilder(false); });
+    $('btn-saves-export').addEventListener('click', exportMultiSlotSave);
+    $('btn-saves-import').addEventListener('click', function () {
+      var inp = $('input-saves-import');
+      inp.value = '';
+      inp.click();
+    });
+    $('input-saves-import').addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) importMultiSlotSave(e.target.files[0]);
+    });
+
+    $('btn-close-pb').addEventListener('click', closeProfileBuilder);
+    $('profile-builder-modal').addEventListener('click', function (e) { if (e.target === $('profile-builder-modal')) closeProfileBuilder(); });
+    $('btn-save-profile-builder').addEventListener('click', applyProfileBuilder);
+    $('pb-mgr-name').addEventListener('input', function (e) { if (pbDraft) { pbDraft.mgrName = e.target.value; renderProfileBuilder(); } });
+    $('pb-mgr-nat').addEventListener('change', function (e) { if (pbDraft) { pbDraft.mgrNat = e.target.value; renderProfileBuilder(); } });
+    $('pb-mgr-phil').addEventListener('change', function (e) { if (pbDraft) { pbDraft.mgrPhil = e.target.value; renderProfileBuilder(); } });
+    $('pb-club-name').addEventListener('input', function (e) { if (pbDraft) { pbDraft.clubName = e.target.value; renderProfileBuilder(); } });
+    $('pb-club-code').addEventListener('input', function (e) { if (pbDraft) { pbDraft.clubCode = e.target.value.toUpperCase().slice(0, 3); renderProfileBuilder(); } });
+    $('pb-crest-shape').addEventListener('change', function (e) { if (pbDraft) { pbDraft.crestShape = e.target.value; renderProfileBuilder(); } });
     $('btn-export-save').addEventListener('click', exportSaveFile);
     $('btn-import-save').addEventListener('click', function () {
       var inp = $('input-import-save');
@@ -3531,4 +4001,5 @@
   if (state.preseason) { renderPreSeason(); showScreen('preseason'); }
   else if (state.appMode === 'rpg') { renderRpgHub(); showScreen('rpg-hub'); }
   else { renderPrematch(); showScreen('prematch'); }
+  if (needsOnboarding) openProfileBuilder(true);
 })(window.Meadowline);

@@ -575,6 +575,10 @@ window.Meadowline = window.Meadowline || {};
   ];
 
   M.CREST_SHAPES = [
+    { id: 'shield',           name: 'Royal Shield' },
+    { id: 'laurel',           name: 'Botanical Laurel' },
+    { id: 'crown',            name: 'Imperial Crown' },
+    { id: 'diamond',          name: 'Heraldic Diamond' },
     { id: 'botanical-circle', name: 'Botanical Circle' },
     { id: 'heater',           name: 'Classic Heater' },
     { id: 'pentagon',         name: 'Modern Pentagon' },
@@ -582,6 +586,22 @@ window.Meadowline = window.Meadowline || {};
     { id: 'chevron-crest',    name: 'Chevron Crest' },
     { id: 'laurel-oval',      name: 'Laurel Oval' }
   ];
+
+  M.MANAGER_PHILOSOPHIES = [
+    { id: 'Gegenpress',     name: 'Gegenpress',     formation: '4-3-3',   tactics: { mentality: 72, pressing: 84, tempo: 76, defensiveLine: 78 }, bonus: '+5% Pressing & Transition Tempo familiarity' },
+    { id: 'Tiki-Taka',      name: 'Tiki-Taka',      formation: '4-2-3-1', tactics: { mentality: 62, pressing: 60, tempo: 34, defensiveLine: 68 }, bonus: '+5% Short Passing & Composure familiarity' },
+    { id: 'Counter-Attack', name: 'Counter-Attack', formation: '3-5-2',   tactics: { mentality: 42, pressing: 38, tempo: 84, defensiveLine: 32 }, bonus: '+5% Counter Surge & Direct Tempo familiarity' },
+    { id: 'Catenaccio',     name: 'Catenaccio',     formation: '4-4-2',   tactics: { mentality: 34, pressing: 32, tempo: 52, defensiveLine: 26 }, bonus: '+5% Low-Block Compactness & Defending familiarity' },
+    { id: 'Balanced',       name: 'Balanced',       formation: '4-3-3',   tactics: { mentality: 55, pressing: 55, tempo: 52, defensiveLine: 52 }, bonus: '+4% All-Phase Tactical Adaptability' }
+  ];
+
+  M.MANAGER_NATIONALITIES = ['ENG', 'ESP', 'GER', 'FRA', 'ITA', 'NED', 'POR', 'BRA', 'ARG', 'SWE', 'JPN', 'USA'];
+
+  M.DEFAULT_MANAGER_PROFILE = {
+    name: 'E. Vance',
+    nationality: 'ENG',
+    philosophy: 'Balanced'
+  };
 
   M.CREST_MOTIFS = [
     { id: 'leaf-wave',     name: 'Leaf & River Wave' },
@@ -693,11 +713,12 @@ window.Meadowline = window.Meadowline || {};
     var userClub = M.CLUBS[0];
     if (!userClub || !identity) return;
     userClub.name = (identity.name || 'Alderbrook FC').trim() || 'Alderbrook FC';
-    userClub.short = userClub.name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'ALD';
-    userClub.primary = identity.primary || '#6BA3BE';
-    userClub.secondary = identity.secondary || '#2E4D5C';
+    var customShort = (identity.short || identity.code || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+    userClub.short = customShort || userClub.name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'ALD';
+    userClub.primary = identity.primary || identity.primaryColor || '#6BA3BE';
+    userClub.secondary = identity.secondary || identity.secondaryColor || '#2E4D5C';
     userClub.pattern = identity.pattern || 'shoulder-yoke';
-    userClub.crestShape = identity.crestShape || 'botanical-circle';
+    userClub.crestShape = identity.crestShape || 'shield';
     userClub.crestMotif = identity.crestMotif || 'leaf-wave';
   };
 
@@ -769,13 +790,15 @@ window.Meadowline = window.Meadowline || {};
     var uid = 'cr' + (++_crestUid);
 
     var shapeD = '';
-    if (shape === 'botanical-circle') {
+    if (shape === 'botanical-circle' || shape === 'laurel') {
       shapeD = 'M32,12 A21,21 0 1,0 32,54 A21,21 0 1,0 32,12 Z';
+    } else if (shape === 'diamond') {
+      shapeD = 'M32,9 L53,33 L32,56 L11,33 Z';
     } else if (shape === 'pentagon') {
       shapeD = 'M32,11 L52,23 L45,51 L19,51 L12,23 Z';
     } else if (shape === 'split-pennant') {
       shapeD = 'M13,13 H51 V39 L32,55 L13,39 Z';
-    } else if (shape === 'chevron-crest') {
+    } else if (shape === 'chevron-crest' || shape === 'crown') {
       shapeD = 'M12,16 L32,10 L52,16 V36 L32,55 L12,36 Z';
     } else if (shape === 'laurel-oval') {
       shapeD = 'M32,11 C44,11 51,20 51,33 C51,45 43,54 32,54 C21,54 13,45 13,33 C13,20 20,11 32,11 Z';
@@ -1573,5 +1596,163 @@ window.Meadowline = window.Meadowline || {};
       }
     });
     return true;
+  };
+  /* ------------------------------------------------------------------------
+     13. PHASE 15D: MULTI-SLOT OFFLINE SAVE SYSTEM (touchline_rpg_saves_v1)
+     ------------------------------------------------------------------------ */
+  M.MULTI_SAVE_KEY = 'touchline_rpg_saves_v1';
+
+  M.createEmptySaveContainer = function () {
+    return {
+      version: 1,
+      activeSlotId: 'slot_1',
+      slots: { slot_1: null, slot_2: null, slot_3: null }
+    };
+  };
+
+  M.readMultiSaveContainer = function () {
+    try {
+      var raw = localStorage.getItem(M.MULTI_SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.version === 1 && parsed.slots && typeof parsed.slots === 'object') {
+          if (!parsed.activeSlotId) parsed.activeSlotId = 'slot_1';
+          ['slot_1', 'slot_2', 'slot_3'].forEach(function (sid) {
+            if (!(sid in parsed.slots)) parsed.slots[sid] = null;
+          });
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return M.createEmptySaveContainer();
+  };
+
+  M.writeMultiSaveContainer = function (container) {
+    try {
+      localStorage.setItem(M.MULTI_SAVE_KEY, JSON.stringify(container));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  M.buildSaveSlotRecord = function (careerState) {
+    var table = M.computeLeagueTable(careerState.schedule || []);
+    var posIdx = table.findIndex(function (r) { return r.isUser; });
+    var mgr = careerState.manager || {};
+    var prof = careerState.managerProfile || M.DEFAULT_MANAGER_PROFILE;
+    var cid = careerState.clubIdentity || M.DEFAULT_USER_IDENTITY;
+    return {
+      meta: {
+        updatedAt: new Date().toISOString(),
+        season: careerState.season || 1,
+        matchday: Math.min((careerState.matchdayIdx || 0) + 1, 10),
+        leaguePosition: posIdx >= 0 ? posIdx + 1 : 1
+      },
+      profile: {
+        manager: {
+          name: prof.name || 'E. Vance',
+          nationality: prof.nationality || 'ENG',
+          philosophy: prof.philosophy || 'Balanced',
+          level: mgr.level || 1,
+          xp: mgr.xp || 0,
+          skillPoints: typeof mgr.skillPoints === 'number' ? mgr.skillPoints : 1
+        },
+        club: {
+          name: cid.name || 'Alderbrook FC',
+          code: (cid.short || 'ALD').slice(0, 3).toUpperCase(),
+          crestShape: cid.crestShape || 'shield',
+          crestMotif: cid.crestMotif || 'leaf-wave',
+          primaryColor: cid.primary || '#6BA3BE',
+          secondaryColor: cid.secondary || '#2E4D5C',
+          pattern: cid.pattern || 'shoulder-yoke',
+          budget: ((careerState.finances && careerState.finances.transferBudget) || 1200) * 1000
+        }
+      },
+      squad: (careerState.roster || []).map(function (p) { return { id: p.id, name: p.name, pos: p.pos, level: p.level }; }),
+      standings: table,
+      matchHistory: (careerState.analytics || []).slice(-30),
+      careerState: careerState
+    };
+  };
+
+  M.validateImportedSavePayload = function (obj) {
+    if (!obj || typeof obj !== 'object') return { ok: false, error: 'File is not valid JSON.' };
+    // Accept Phase 15 multi-slot export, single slot export, or legacy v4 career export
+    if (obj.version === 1 && obj.slots && typeof obj.slots === 'object') {
+      return { ok: true, kind: 'multi', payload: obj };
+    }
+    if (obj.careerState && Array.isArray(obj.careerState.roster) && Array.isArray(obj.careerState.schedule)) {
+      return { ok: true, kind: 'slot', payload: obj.careerState };
+    }
+    if (Array.isArray(obj.roster) && obj.roster.length >= 11 && Array.isArray(obj.schedule) && obj.schedule.length === 10) {
+      return { ok: true, kind: 'career', payload: obj };
+    }
+    return { ok: false, error: 'Unrecognized touchline-RPG save schema (expected v1 multi-slot or career export).' };
+  };
+
+  /* ------------------------------------------------------------------------
+     14. PHASE 16: COUNTER-TACTIC BLUEPRINTS & PLAIN-ENGLISH SLIDER EFFECTS
+     ------------------------------------------------------------------------ */
+  M.COUNTER_TACTICS = {
+    'Gegenpresser': {
+      formation: '4-3-3',
+      tactics: { mentality: 58, pressing: 52, tempo: 78, defensiveLine: 50 },
+      strategy: { buildUpFocus: 'left', pressingTrigger: 'mid-block', markingStyle: 'tight-danger' },
+      label: 'Direct Bypass vs Gegenpress',
+      reason: 'High Tempo + Wide Outlets bypass their press & exploit space behind their high line.'
+    },
+    'Low-Block Pragmatist': {
+      formation: '4-2-3-1',
+      tactics: { mentality: 64, pressing: 68, tempo: 46, defensiveLine: 58 },
+      strategy: { buildUpFocus: 'right', pressingTrigger: 'high-gk', markingStyle: 'tight-danger' },
+      label: 'Flank Overload vs Low Block',
+      reason: 'Flank focus stretches their 2-bank block while a controlled line prevents vertical counters.'
+    },
+    'Possession Purist': {
+      formation: '4-3-3',
+      tactics: { mentality: 56, pressing: 74, tempo: 66, defensiveLine: 62 },
+      strategy: { buildUpFocus: 'left', pressingTrigger: 'wide-trap', markingStyle: 'tight-danger' },
+      label: 'Wide Trap vs Possession',
+      reason: 'Wide Pressing Trap + Tight Marking cuts off their playmaker & forces wide turnovers.'
+    },
+    'Direct Wing-Play': {
+      formation: '4-2-3-1',
+      tactics: { mentality: 54, pressing: 60, tempo: 56, defensiveLine: 46 },
+      strategy: { buildUpFocus: 'central', pressingTrigger: 'wide-trap', markingStyle: 'tight-danger' },
+      label: 'Compact Box vs Wing-Play',
+      reason: 'Controlled Defensive Line + Wide Trap limits crosses while Anchor MID shields the box.'
+    },
+    'Chameleon Tactician': {
+      formation: '4-3-3',
+      tactics: { mentality: 60, pressing: 62, tempo: 58, defensiveLine: 56 },
+      strategy: { buildUpFocus: 'left', pressingTrigger: 'mid-block', markingStyle: 'tight-danger' },
+      label: 'Balanced Counter vs Chameleon',
+      reason: 'Balanced shape with Mid-Block & Tight Marking stays resilient across 30\' & 60\' shifts.'
+    }
+  };
+
+  M.describeSliderEffect = function (key, val) {
+    if (key === 'mentality') {
+      if (val >= 72) return 'Commits extra runners into box (+14% shot volume, +10% counter exposure).';
+      if (val <= 36) return 'Holds compact defensive banks (-16% box xG conceded, fewer forward runs).';
+      return 'Balanced risk-reward between midfield control and box arrivals.';
+    }
+    if (key === 'pressing') {
+      if (val >= 72) return 'Aggressive press (+22% turnovers vs low-CMP foes, +16% stamina drain).';
+      if (val <= 36) return 'Stands off in shape (-18% stamina wear, concedes build-up possession).';
+      return 'Selective mid-block pressing with sustainable 90-minute fitness load.';
+    }
+    if (key === 'tempo') {
+      if (val >= 72) return 'Vertical through/lofted balls (+18% counter speed, slightly lower pass %).';
+      if (val <= 36) return 'Patient short recycling (+9% pass accuracy, drags defending block wide).';
+      return 'Mixed rhythm balancing safe retention with progressive vertical passes.';
+    }
+    if (key === 'defensiveLine') {
+      if (val >= 72) return 'Squeezes opponent half (+20% high recoveries, vulnerable to balls in behind).';
+      if (val <= 36) return 'Deep low block (-22% box xG conceded, limits through-ball space).';
+      return 'Standard defensive line protecting both box depth and midfield compactness.';
+    }
+    return '';
   };
 })(window.Meadowline);

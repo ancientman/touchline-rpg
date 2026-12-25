@@ -267,3 +267,82 @@ Implement across `js/renderer.js`, `js/engine.js`, `js/app.js`, `styles.css`, an
   - **Primary CTA:** `Sim Matchday` (runs headless 90-min engine + Conditional Match Plans in `<50ms` and plays a crisp 1.5s animated RPG score/highlight ticker).
   - **Secondary CTAs:** `Sim 5 Days` (with smart stop triggers), `Tactics`, `Transfers`, and `Squad`.
 - Convert all multi-column desktop tables (squad, scouting, league table, plot maker) into horizontally swipeable tab views or stacked RPG cards on narrow screens (`<= 430px`) with zero horizontal page overflow.
+
+---
+
+## 14. Active Task — Phase 15: Botanical Gold UI Overhaul, Collectible Player Cards, Profile Builder & Multi-Slot Save Data
+
+Implement across `index.html`, `styles.css`, `js/data.js`, `js/renderer.js`, `js/app.js`, `manifest.json`, `sw.js`, and regenerate `meadowline-standalone.html`:
+
+### A. Botanical Emerald & Brushed Antique Gold UI Overhaul (`styles.css`, `index.html`, `js/app.js`)
+Upgrade the Twilight Botanical theme into a tactile, beveled glassmorphic RPG interface:
+- **Core Surface & Accent Tokens:**
+  - Deep Forest Emerald background: `#0F1D18`
+  - Base Panel Surface: `#152520`
+  - Elevated Card / Button Surface: `#1B2E27` with top-edge glassmorphic rim highlight (`inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.45)`)
+  - Brushed Antique Gold primary accent & bevel border: `#C9A44C` (`rgba(201, 164, 76, 0.45)` 1px borders)
+  - Pitch Emerald active pill/toggle glow: `#2E6F53` (`rgba(46, 111, 83, 0.35)` outer glow)
+- **Header, Chevron Tabs & Utility Controls:**
+  - Restyle the header emblem, serif `Touchline` title with gold `RPG` badge, dynamic club/season/matchday subtitle, and `Touchline Live` / `Season Sim RPG` mode switcher with glowing active state.
+  - Convert the 4-step workflow bar (`1. Scouting & XI`, `2. Matchday`, `3. Progression`, `4. Pre-Season`) into interlocking chevron step tabs with a brushed-gold active highlight.
+  - Add crisp inline SVG icons and tactile beveled borders to utility buttons (`Analytics`, `Manager L4 [SP]`, `Saves / Profile`, `Theme`, `Sound`, `Reset`).
+
+### B. Collectible RPG Player Cards & Procedural Portraits (`js/renderer.js`, `js/app.js`, `styles.css`)
+- **Ornate Brushed-Gold Card Frame:** Replace flat avatar boxes with layered rarity frames (`COMMON`, `RARE`, `EPIC`, `LEGENDARY`) featuring corner filigree accents, stadium/botanical backdrop depth, top-left position badge (`GK`/`DEF`/`MID`/`FWD`), top-right level badge (`L1`–`L99`), and bottom shield badge (`OVR`).
+- **Deterministic Procedural Portrait Generator:** Render layered SVG/Canvas portraits from player seed—hairstyles, facial hair, skin tones, kit collar/trim tinted dynamically to the active Club Kit Colors, and club crest badge.
+- **Segmented Glassmorphic Attribute Gauges:** Render core attributes (`PAC`, `PAS`, `DEF`, `FIN`, `STA`, `CMP`) as segmented glassmorphic bars with color-graded fills (cyan → emerald → gold) paired with an optional subtle hexagonal attribute radar overlay, plus bottom `FIT %`, `MOR`, form pips, and trait pill.
+
+### C. First-Run Manager & Club Profile Builder (`js/data.js`, `js/app.js`, `styles.css`)
+- **Onboarding & Edit Modal:** Show a tactile botanical-gold **Club & Manager Profile Builder** on first boot when no active career exists (and allow editing anytime via the header crest or `Manager` button):
+  - **Manager Profile:** `name`, `nationality`, `philosophy` (`Gegenpress`, `Tiki-Taka`, `Counter-Attack`, `Catenaccio`, `Balanced` — granting a starting tactical familiarity bonus), `level`, `xp`, and `skillPoints`.
+  - **Club Identity:** `name`, 3-letter `code`, `crestShape` (`shield`, `laurel`, `crown`, `diamond`), `primaryColor`, and `secondaryColor` (live-updating the header crest and squad player card kits).
+
+### D. Multi-Slot Offline Save System & Portable JSON Backup (`js/data.js`, `js/app.js`)
+- **3 Independent Save Slots (`touchline_rpg_saves_v1`):** Store `slot_1`, `slot_2`, `slot_3`, and `activeSlotId` in `localStorage` with automatic background saving after matchdays, transfers, squad changes, and progression upgrades.
+- **Save Slot Drawer & JSON Export/Import:** Display each slot's Club Name, Crest, Manager Name & Level, Season, Matchday, League Position, and `updatedAt` timestamp with **Load**, **Overwrite / Save**, **Delete**, **Export Save (`.json`)**, and **Import Save (`.json`)** (with schema version validation).
+- **Save Schema (`touchline_rpg_saves_v1`):**
+  ```json
+  {
+    "version": 1,
+    "activeSlotId": "slot_1",
+    "slots": {
+      "slot_1": {
+        "meta": { "updatedAt": "2026-12-25T12:30:00.000Z", "season": 1, "matchday": 1, "leaguePosition": 1 },
+        "profile": {
+          "manager": { "name": "E. Vance", "nationality": "ENG", "philosophy": "Tiki-Taka", "level": 1, "xp": 0, "skillPoints": 2 },
+          "club": { "name": "Alderbrook FC", "code": "ALB", "crestShape": "shield", "primaryColor": "#7EC8E3", "secondaryColor": "#C9A44C", "budget": 2500000 }
+        },
+        "squad": [],
+        "standings": [],
+        "matchHistory": []
+      }
+    }
+  }
+  ```
+
+### E. Android WebAPK & GitHub Pages Subpath Compliance (`manifest.json`, `sw.js`, `index.html`)
+- Ensure all asset, manifest, script, and service worker paths use relative `./` prefixes (zero leading `/` paths) for `/touchline-rpg/` compatibility.
+- Provide real `192x192` (`./icon-192.png`) and `512x512` (`./icon-512.png`) PNG icons (`"type": "image/png"`, `"purpose": "any"`) alongside `"id": "./index.html"`, `"start_url": "./index.html"`, `"scope": "./"`, `"display": "standalone"`, and `#0F1D18` theme/background colors so Android Chrome installs the standalone WebAPK cleanly.
+- Precache all icons, styles, and ES modules in `sw.js`, bump the `sw.js` cache version, and regenerate `meadowline-standalone.html`.
+
+---
+
+## 15. Active Task — Phase 16: Guided UX, Smart Auto-Lineup & Tactical Clarity
+
+Implement across `index.html`, `styles.css`, `js/data.js`, `js/engine.js`, and `js/app.js`, preserving the dark botanical emerald (`#0F1D18`) and brushed-gold (`#C9A44C`) theme:
+
+### A. One-Tap Smart XI & Fatigue Rotation (`js/engine.js`, `js/app.js`)
+- Add a prominent **`Best Fit XI`** button on the Pre-Match screen that auto-selects the highest-OVR starting lineup restricted to healthy players with `>= 78%` fitness and `100%` natural positional fit (with graceful fallback when depth is depleted).
+- Add a **`Rotate Tired (<75%)`** quick-action that swaps out any starter below `75%` fitness for the fittest available natural/adjacent squad replacement.
+
+### B. Pre-Match Readiness & Counter Alerts (`js/data.js`, `js/app.js`, `styles.css`)
+- Display a clean **Pre-Match Readiness Card** directly above Kickoff/Sim flagging tired starters (`<75%` fitness), out-of-position starters (`<100%` fit), and unspent Manager Skill Points (`SP > 0`).
+- Include a 1-tap **`Apply Counter-Tactic`** button tailored to the upcoming opponent's AI Manager Archetype (`Gegenpresser`, `Low-Block Pragmatist`, `Possession Purist`, `Direct Wing-Play`, `Chameleon Tactician`).
+
+### C. Plain-English Tactical Feedback & Halftime Assistant (`js/data.js`, `js/engine.js`, `js/app.js`)
+- Display live 1-line mechanical effect descriptions directly underneath each of the 4 tactical sliders (`Mentality`, `Pressing`, `Tempo`, `Defensive Line`) and role badges.
+- Upgrade both the **Half-Time Locker Room** modal and the **Live Touchline Tactics** panel with a live diagnostic tip explaining why the team is conceding or struggling to score, paired with a 1-tap **`Apply Tactical Adjustment`** button.
+
+### D. Decluttered Mobile-First Navigation (`index.html`, `styles.css`, `js/app.js`)
+- Consolidate secondary utility buttons (`Analytics`, `Saves`, `Theme`, `Sound`, `Reset`) into a clean top-right **Menu** drawer (`min-height: 44px` touch targets) so the active Club Crest, Manager SP badge, 4-step chevron workflow bar, and primary Matchday action remain uncluttered on Android phone screens.
+- Bump `sw.js` cache version and regenerate `meadowline-standalone.html`.
