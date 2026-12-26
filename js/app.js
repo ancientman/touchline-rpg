@@ -881,7 +881,7 @@
     var mdNum = Math.min(state.matchdayIdx + 1, 10);
     var cupTie = getActiveUserCupTie();
     var userClub = M.CLUBS[0];
-    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 32);
+    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 18);
     $('season-meta').textContent = cupTie
       ? userClub.name + ' · S' + state.season + ' · Cup ' + getCupRoundName(state.cup.roundIdx)
       : userClub.name + ' · S' + state.season + ' · MD ' + mdNum + '/10';

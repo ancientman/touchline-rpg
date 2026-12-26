@@ -5753,20 +5753,98 @@ html[data-theme="dark"] .modal-backdrop {
 }
 
 /* ==========================================================================
-   PHASE 24: NATIVE PWA GAME SHELL — SLIM TOP HUD, 5-TAB BOTTOM BAR & POPUPS
+   PHASE 24/25: FIXED TOP RPG GAME HEADER WITH GRAPHICS & RESERVED TOP OFFSET
+   Always visible at top of screen; all screens start cleanly underneath it.
    ========================================================================== */
 .app-shell {
+  padding-top: calc(82px + env(safe-area-inset-top)) !important;
   padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
 }
 
 .topbar.pwa-hud {
-  position: sticky;
-  top: 6px;
-  z-index: 40;
-  padding: 8px 14px;
-  margin-bottom: 12px;
-  border-radius: 16px;
-  backdrop-filter: blur(14px);
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 72;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  border-radius: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 2px solid rgba(251, 191, 36, 0.65) !important;
+  background: linear-gradient(135deg, rgba(16, 22, 58, 0.97) 0%, rgba(36, 18, 72, 0.97) 52%, rgba(14, 24, 56, 0.98) 100%) !important;
+  box-shadow: 0 10px 28px rgba(3, 6, 20, 0.62), inset 0 -1px 0 rgba(253, 230, 138, 0.25) !important;
+  backdrop-filter: blur(16px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+[data-theme="light"] .topbar.pwa-hud {
+  background: linear-gradient(135deg, rgba(252, 248, 238, 0.98) 0%, rgba(242, 234, 216, 0.98) 100%) !important;
+  border-bottom-color: rgba(180, 132, 46, 0.55) !important;
+  box-shadow: 0 6px 20px rgba(42, 52, 55, 0.12) !important;
+}
+
+.hud-bg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pwa-hud-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hud-royal-emblem {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(251, 191, 36, 0.32));
+}
+
+.pwa-hud-crest-mini {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pwa-hud .brand-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FDE68A 55%, #F59E0B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+[data-theme="light"] .pwa-hud .brand-title {
+  background: none;
+  -webkit-text-fill-color: var(--slate-900);
+  color: var(--slate-900);
 }
 
 .pwa-legacy-hidden {
@@ -6015,47 +6093,266 @@ html[data-theme="dark"] .modal-backdrop {
 }
 
 @media (max-width: 820px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .app-shell,
+  .screen,
+  .card,
+  .modal-card {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .screen {
+    overflow-x: clip;
+  }
+
+  .app-shell {
+    padding-top: calc(74px + env(safe-area-inset-top)) !important;
+    padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+
   .topbar.pwa-hud {
+    position: fixed !important;
     top: 0;
-    border-radius: 0 0 16px 16px;
-    margin: -10px -10px 10px;
-    padding: 8px 10px;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: calc(7px + env(safe-area-inset-top)) 10px 7px;
+    overflow: hidden;
+  }
+
+  .hud-royal-emblem {
+    width: 38px;
+    height: 38px;
+  }
+  .hud-royal-emblem svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Keep sticky Pre-Match mobile tabs & live 2D pitch neatly below the fixed 64px header! */
+  .prematch-mobile-tabs {
+    top: calc(64px + env(safe-area-inset-top)) !important;
+  }
+  .pitch-card {
+    top: calc(64px + env(safe-area-inset-top)) !important;
   }
   .topbar.pwa-hud .topbar-row-primary {
     flex-wrap: nowrap;
     gap: 6px;
+    width: 100%;
+    min-width: 0;
   }
   .pwa-hud .brand {
     flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
+  }
+  .pwa-hud-crest {
+    width: 36px;
+    height: 36px;
+  }
+  .pwa-hud .brand-title {
+    font-size: 16px;
   }
   .pwa-hud .brand-sub {
     display: block;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 140px;
+    max-width: 100%;
   }
   .pwa-hud-resources {
     flex-wrap: nowrap;
     gap: 4px;
     flex-shrink: 0;
   }
+  .pwa-hud-resources .record-badge {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .pwa-hud-resources .hud-mgr-pill {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    min-height: 34px;
+  }
+  .pwa-hud-resources .hud-menu-btn {
+    padding: 5px 8px;
+    min-width: 34px;
+    min-height: 34px;
+  }
   .hud-budget-pill,
   .hud-help-pill {
     display: none;
   }
+
+  /* Auto-sizing Opening Hero Card (zero clipping, zero side spillover) */
+  #home-hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .home-hero-overlay {
+    position: relative;
+    z-index: 2;
+    padding: 16px 14px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-hero-left {
+    min-width: 0;
+    gap: 12px;
+  }
+  .home-crest-frame {
+    width: 60px;
+    height: 60px;
+  }
+  .home-next-pill {
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  /* Zero side-scroll tables & strips on phones */
+  .table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* League Table: keep # Club MP W D L GD PTS (hide GF/GA on narrow screens) */
+  .league-table {
+    width: 100%;
+    table-layout: auto;
+    font-size: 11px;
+  }
+  .league-table th,
+  .league-table td {
+    padding: 5px 3px;
+  }
+  .league-table th:nth-child(7),
+  .league-table td:nth-child(7),
+  .league-table th:nth-child(8),
+  .league-table td:nth-child(8) {
+    display: none;
+  }
+  .club-cell-inline {
+    gap: 4px;
+    min-width: 0;
+  }
+  .club-cell-inline span {
+    max-width: 108px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Roster Table: fit Pos, Player, Slot/Role, Lvl, FIT, INJ cleanly with 0 side scroll */
+  .roster-table {
+    width: 100%;
+    font-size: 11px;
+  }
+  .roster-table th,
+  .roster-table td {
+    padding: 6px 3px;
+  }
+  .roster-table th:nth-child(5),
+  .roster-table td:nth-child(5),
+  .roster-table th:nth-child(6),
+  .roster-table td:nth-child(6),
+  .roster-table th:nth-child(7),
+  .roster-table td:nth-child(7),
+  .roster-table th:nth-child(8),
+  .roster-table td:nth-child(8),
+  .roster-table th:nth-child(9),
+  .roster-table td:nth-child(9),
+  .roster-table th:nth-child(10),
+  .roster-table td:nth-child(10),
+  .roster-table th:nth-child(12),
+  .roster-table td:nth-child(12) {
+    display: none;
+  }
+
+  /* Past Seasons Archive Player Stats Table: fit Pos, Player, Apps, G, A, Rat cleanly */
+  .hist-players-table th:nth-child(4),
+  .hist-players-table td:nth-child(4),
+  .hist-players-table th:nth-child(7),
+  .hist-players-table td:nth-child(7),
+  .hist-players-table th:nth-child(8),
+  .hist-players-table td:nth-child(8),
+  .hist-players-table th:nth-child(9),
+  .hist-players-table td:nth-child(9) {
+    display: none;
+  }
+
+  /* Wrap pill bars instead of forcing horizontal scroll */
+  .presets-bar,
+  .presets-scroll,
+  .tactical-lens-bar,
+  .rpg-timeline-ribbon {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    max-width: 100%;
+  }
+  .rpg-timeline-ribbon {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .timeline-chip {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .tl-opp,
+  .tl-dna {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Live Match Scoreboard fits cleanly inside 355px */
+  .broadcast-main {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 10px 10px;
+  }
+  .team-score {
+    min-width: 0;
+  }
+  .team-label {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .team-sub {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .pwa-bottom-nav {
     left: 0;
     right: 0;
     bottom: 0;
     transform: none;
     width: 100%;
+    max-width: 100%;
     border-radius: 18px 18px 0 0;
     border-left: none;
     border-right: none;
     border-bottom: none;
     padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
   }
   .bnav-btn {
     min-height: 48px;
@@ -6068,6 +6365,7 @@ html[data-theme="dark"] .modal-backdrop {
     max-width: 100%;
     width: 100%;
     max-height: 88dvh;
+    overflow-x: hidden;
     border-radius: 22px 22px 0 0;
     border-bottom: none;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
@@ -6088,63 +6386,73 @@ html[data-theme="dark"] .modal-backdrop {
 /* Opening RPG Stadium Banner */
 .rpg-home-banner {
   position: relative;
-  padding: 0;
+  padding: 0 !important;
   overflow: hidden;
   margin-bottom: 14px;
-  border: 1.5px solid rgba(245, 204, 102, 0.58);
-  box-shadow: 0 14px 38px rgba(4, 10, 20, 0.52), 0 0 32px rgba(16, 185, 129, 0.14);
+  min-height: 220px;
+  border: 1.5px solid rgba(251, 191, 36, 0.58);
+  box-shadow: 0 14px 38px rgba(4, 10, 20, 0.52), 0 0 32px rgba(124, 58, 237, 0.22);
 }
 
 #home-hero-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: 240px;
+  height: 100%;
+  z-index: 0;
 }
 
 .home-hero-overlay {
-  position: absolute;
-  inset: 0;
-  padding: 20px 24px;
+  position: relative;
+  z-index: 2;
+  min-height: 220px;
+  padding: 20px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
-  background: linear-gradient(90deg, rgba(8, 16, 28, 0.84) 0%, rgba(10, 24, 30, 0.55) 58%, rgba(8, 16, 28, 0.72) 100%);
+  background: linear-gradient(90deg, rgba(10, 14, 38, 0.84) 0%, rgba(22, 16, 56, 0.55) 58%, rgba(10, 14, 38, 0.74) 100%);
 }
 
 .home-hero-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
-  min-width: 240px;
+  min-width: 0;
 }
 
 .home-crest-frame {
-  width: 78px;
-  height: 78px;
+  width: 72px;
+  height: 72px;
   border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle, rgba(245, 204, 102, 0.25) 0%, rgba(12, 22, 32, 0.88) 76%);
-  border: 2px solid rgba(245, 204, 102, 0.75);
-  box-shadow: 0 0 22px rgba(245, 204, 102, 0.30);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.25) 0%, rgba(14, 18, 48, 0.88) 76%);
+  border: 2px solid rgba(251, 191, 36, 0.78);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.30);
   flex-shrink: 0;
+}
+
+.home-hero-copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .home-hero-copy h2 {
   margin: 4px 0 3px;
-  font-size: 26px;
+  font-size: 24px;
   color: #FFF6DC;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 }
 
 .home-hero-sub {
   margin: 0 0 8px;
-  font-size: 13px;
-  color: #CBE4DC;
+  font-size: 12.5px;
+  color: #DCE5FF;
 }
 
 .home-next-pill {
@@ -6155,9 +6463,9 @@ html[data-theme="dark"] .modal-backdrop {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: #B6F7D8;
-  background: rgba(16, 185, 129, 0.22);
-  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: #E0F2FE;
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.62);
 }
 
 .home-hero-cta {
@@ -6165,15 +6473,15 @@ html[data-theme="dark"] .modal-backdrop {
   flex-direction: column;
   gap: 8px;
   align-items: stretch;
-  min-width: 200px;
+  min-width: 196px;
 }
 
 .home-play-btn {
-  background: linear-gradient(135deg, #10B981 0%, #0D9488 55%, #059669 100%);
-  border: 1px solid #A7F3D0;
+  background: linear-gradient(135deg, #F59E0B 0%, #EC4899 55%, #7C3AED 100%);
+  border: 1px solid #FDE68A;
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 6px 22px rgba(16, 185, 129, 0.42);
+  box-shadow: 0 6px 24px rgba(236, 72, 153, 0.44);
 }
 
 .home-play-btn:hover {
@@ -6327,18 +6635,47 @@ html[data-theme="dark"] .modal-backdrop {
 }
 
 @media (max-width: 820px) {
-  .app-mode-toggle {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  .topbar.pwa-hud .topbar-primary-right {
+    width: auto !important;
+    max-width: none !important;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+  .topbar.pwa-hud .brand {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar.pwa-hud .brand-text {
+    min-width: 0;
+    flex: 1;
+  }
+  .topbar.pwa-hud .brand-title {
+    font-size: 15px !important;
+  }
+  .topbar.pwa-hud .brand-rpg-tag {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+  .topbar.pwa-hud .record-badge {
+    display: none;
   }
   #home-hero-canvas {
-    height: 310px;
+    position: absolute;
+    inset: 0;
+    height: 100%;
   }
   .home-hero-overlay {
+    position: relative;
     padding: 16px 14px;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 210px;
   }
   .home-hero-copy h2 {
-    font-size: 21px;
+    font-size: 20px;
   }
   .home-hero-cta {
     width: 100%;
@@ -6346,6 +6683,11 @@ html[data-theme="dark"] .modal-backdrop {
   }
   .home-stars-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-star-tile {
+    flex-direction: column;
+    text-align: center;
+    padding: 8px 6px;
   }
   .home-nav-grid {
     grid-template-columns: 1fr;

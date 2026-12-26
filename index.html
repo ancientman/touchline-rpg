@@ -11,21 +11,92 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=46" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Bar: Slim Native PWA Game HUD (Single Clean Row) -->
-    <header class="topbar pwa-hud">
-      <div class="topbar-row-primary">
+    <!-- Top Bar: Stationary Fixed RPG Game Header with Ornate Stadium & Heraldic Graphics -->
+    <header class="topbar pwa-hud" id="pwa-static-header">
+      <!-- Decorative Vector Stadium Arch, Floodlight Beams & Golden Filigree Backdrop -->
+      <svg class="hud-bg-art" viewBox="0 0 1200 72" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="hud-gold-line" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.15"/>
+            <stop offset="25%" stop-color="#FDE68A" stop-opacity="0.85"/>
+            <stop offset="50%" stop-color="#EC4899" stop-opacity="0.75"/>
+            <stop offset="75%" stop-color="#FDE68A" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.20"/>
+          </linearGradient>
+          <radialGradient id="hud-spot-l" cx="18%" cy="0%" r="55%">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="hud-spot-r" cx="82%" cy="0%" r="55%">
+            <stop offset="0%" stop-color="#EC4899" stop-opacity="0.26"/>
+            <stop offset="100%" stop-color="#EC4899" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="72" fill="url(#hud-spot-l)"/>
+        <rect width="1200" height="72" fill="url(#hud-spot-r)"/>
+        <!-- Subtle Stadium Roof Truss Arches & Pitch Center Geometry -->
+        <path d="M0,66 Q300,6 600,34 T1200,14" fill="none" stroke="#FDE68A" stroke-opacity="0.11" stroke-width="1.5"/>
+        <path d="M0,70 Q360,22 720,48 T1200,28" fill="none" stroke="#38BDF8" stroke-opacity="0.12" stroke-width="1.2"/>
+        <circle cx="600" cy="36" r="54" fill="none" stroke="#FDE68A" stroke-opacity="0.09" stroke-width="1.4"/>
+        <circle cx="600" cy="36" r="28" fill="none" stroke="#EC4899" stroke-opacity="0.10" stroke-width="1.1"/>
+        <!-- Floodlight Rays -->
+        <polygon points="140,0 170,0 240,72 95,72" fill="#FDE68A" fill-opacity="0.045"/>
+        <polygon points="1030,0 1060,0 1105,72 960,72" fill="#38BDF8" fill-opacity="0.05"/>
+        <!-- Bottom Gilded Accent Rim -->
+        <line x1="0" y1="71" x2="1200" y2="71" stroke="url(#hud-gold-line)" stroke-width="2"/>
+      </svg>
+
+      <div class="pwa-hud-inner topbar-row-primary">
         <div class="brand">
-          <button type="button" id="brand-crest-wrap" class="brand-crest-wrap brand-crest-btn pwa-hud-crest" title="Edit Manager &amp; Club Profile"></button>
+          <!-- Ornate Crowned Heraldic Touchline RPG Shield Emblem -->
+          <div class="brand-emblem hud-royal-emblem" aria-hidden="true">
+            <svg viewBox="0 0 72 72" width="44" height="44" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="tl-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFF4CC" />
+                  <stop offset="45%" stop-color="#F59E0B" />
+                  <stop offset="80%" stop-color="#B45309" />
+                  <stop offset="100%" stop-color="#FDE68A" />
+                </linearGradient>
+                <linearGradient id="tl-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#1E3A8A" />
+                  <stop offset="55%" stop-color="#3B0764" />
+                  <stop offset="100%" stop-color="#0F172A" />
+                </linearGradient>
+                <radialGradient id="tl-core" cx="50%" cy="46%" r="48%">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42" />
+                  <stop offset="100%" stop-color="#EC4899" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <g fill="none" stroke="url(#tl-gold)" stroke-width="1.9" stroke-linecap="round">
+                <path d="M14,54 C5,45 4,29 12,18" />
+                <path d="M58,54 C67,45 68,29 60,18" />
+                <path d="M9,45 L4,41 M7,37 L3,33 M9,29 L6,24" />
+                <path d="M63,45 L68,41 M65,37 L69,33 M63,29 L66,24" />
+              </g>
+              <path d="M24,14 L27,5.5 L32,10.5 L36,3.5 L40,10.5 L45,5.5 L48,14 Z" fill="url(#tl-gold)" stroke="#1E1B4B" stroke-width="0.9" stroke-linejoin="round" />
+              <path d="M15,15 Q36,10 57,15 V36 C57,50 47,59 36,64 C25,59 15,50 15,36 Z" fill="url(#tl-bg)" stroke="url(#tl-gold)" stroke-width="2.6" stroke-linejoin="round" />
+              <path d="M19,18.5 Q36,14.5 53,18.5 V35.5 C53,46.8 45,54.2 36,58.5 C27,54.2 19,46.8 19,35.5 Z" fill="url(#tl-core)" stroke="#FFF2C6" stroke-opacity="0.32" stroke-width="1" />
+              <line x1="36" y1="16" x2="36" y2="56" stroke="#E0F2FE" stroke-opacity="0.26" stroke-width="1.2" />
+              <circle cx="36" cy="36" r="10" fill="none" stroke="url(#tl-gold)" stroke-opacity="0.88" stroke-width="1.6" />
+              <path d="M23,44 Q35,28 49,27" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.6" stroke-dasharray="3 2.5" stroke-linecap="round" />
+              <circle cx="23" cy="44" r="4.2" fill="#38BDF8" stroke="#FFF2C6" stroke-width="1.3" />
+              <circle cx="49" cy="27" r="4.2" fill="#FB7185" stroke="#FFF2C6" stroke-width="1.3" />
+              <circle cx="36" cy="36" r="3.2" fill="#FDE68A" stroke="#78350F" stroke-width="0.9" />
+            </svg>
+          </div>
+
           <div class="brand-text">
             <div class="brand-wordmark-row">
               <h1 class="brand-title">Touchline</h1>
               <span class="brand-rpg-tag">RPG</span>
             </div>
             <div class="brand-meta-row">
+              <button type="button" id="brand-crest-wrap" class="brand-crest-wrap brand-crest-btn pwa-hud-crest-mini" title="Edit Manager &amp; Club Profile"></button>
               <span class="brand-sub" id="season-meta">Alderbrook FC · S1 · MD 1/10</span>
             </div>
           </div>
@@ -43,7 +114,7 @@
             <span id="assisted-btn-label">Help: ON</span>
           </button>
           <button type="button" class="btn btn-tactile btn-sm hud-menu-btn" id="btn-utility-menu" aria-expanded="false" aria-controls="game-hub-popup" title="Open Game Hub &amp; Settings">
-            <svg class="ui-ico ico-gold" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="#FDE68A" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="ui-ico ico-gold" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </div>
       </div>
@@ -1743,10 +1814,10 @@
     </div>
   </div>
 
-  <script defer src="./js/data.js?v=43"></script>
-  <script defer src="./js/audio.js?v=43"></script>
-  <script defer src="./js/engine.js?v=43"></script>
-  <script defer src="./js/renderer.js?v=43"></script>
-  <script defer src="./js/app.js?v=43"></script>
+  <script defer src="./js/data.js?v=46"></script>
+  <script defer src="./js/audio.js?v=46"></script>
+  <script defer src="./js/engine.js?v=46"></script>
+  <script defer src="./js/renderer.js?v=46"></script>
+  <script defer src="./js/app.js?v=46"></script>
 </body>
 </html>
