@@ -958,26 +958,49 @@ window.Meadowline = window.Meadowline || {};
     });
   };
 
-  M.buildOpponentSquad = function (opp) {
+  M.DIFFICULTIES = {
+    relaxed: {
+      id: 'relaxed', name: 'Relaxed', short: 'Relaxed',
+      desc: 'Chill, rewarding campaign — softer rivals, gentler fatigue (-25%), and +30% XP.',
+      oppRatingDelta: -6, homeAttrMult: 1.07, drainMult: 0.74, injuryMult: 0.60,
+      xpMult: 1.30, oppFitMin: 82, oppFitMax: 92, homeConvMult: 1.18, awayConvMult: 1.02
+    },
+    balanced: {
+      id: 'balanced', name: 'Balanced', short: 'Balanced',
+      desc: 'Fair tactical challenge — smart lineups & counters win consistently with brisk XP.',
+      oppRatingDelta: -3, homeAttrMult: 1.04, drainMult: 0.85, injuryMult: 0.78,
+      xpMult: 1.05, oppFitMin: 85, oppFitMax: 94, homeConvMult: 1.14, awayConvMult: 1.06
+    },
+    hardcore: {
+      id: 'hardcore', name: 'Hardcore', short: 'Hardcore',
+      desc: 'Tough classic simulation — full-strength rivals and punishing red-zone fatigue.',
+      oppRatingDelta: 0, homeAttrMult: 1.00, drainMult: 1.00, injuryMult: 1.00,
+      xpMult: 0.92, oppFitMin: 93, oppFitMax: 99, homeConvMult: 1.10, awayConvMult: 1.10
+    }
+  };
+
+  M.buildOpponentSquad = function (opp, difficultyId) {
+    var diff = M.DIFFICULTIES[difficultyId] || M.DIFFICULTIES.balanced;
     var form = M.FORMATIONS[opp.formation || '4-3-3'] || M.FORMATIONS['4-3-3'];
-    var base = Math.round((opp.cohesion + opp.discipline) / 2);
+    var base = Math.round((opp.cohesion + opp.discipline) / 2) + diff.oppRatingDelta - 2;
+    var fitSpan = Math.max(1, diff.oppFitMax - diff.oppFitMin);
     return opp.rosterNames.map(function (name, idx) {
       var slot = form.slots[idx];
       var pos = slot.role;
       var jitter = ((idx * 7) % 9) - 4;
-      var rating = Math.max(60, Math.min(89, base + jitter));
+      var rating = Math.max(58, Math.min(86, base + jitter));
       return {
         id: opp.id + '_p' + idx,
         number: idx + 1,
         name: name,
         pos: pos,
-        pace: Math.min(90, rating + (pos === 'FWD' ? 6 : pos === 'GK' ? -18 : 0)),
-        passing: Math.min(90, rating + (opp.identity === 'Possession' ? 6 : 0) + (pos === 'MID' ? 5 : 0)),
-        defending: Math.min(90, rating + (pos === 'DEF' || pos === 'GK' ? 6 : -14)),
-        finishing: Math.min(90, rating + (pos === 'FWD' ? 7 : -18)),
-        stamina: Math.min(92, Math.round(opp.physicality * 0.95 + jitter)),
-        composure: Math.min(90, Math.round(opp.discipline * 0.96 + jitter)),
-        fitness: 95 + (idx % 5),
+        pace: Math.min(88, rating + (pos === 'FWD' ? 4 : pos === 'GK' ? -18 : 0)),
+        passing: Math.min(88, rating + (opp.identity === 'Possession' ? 4 : 0) + (pos === 'MID' ? 3 : 0)),
+        defending: Math.min(88, rating + (pos === 'DEF' || pos === 'GK' ? 4 : -14)),
+        finishing: Math.min(88, rating + (pos === 'FWD' ? 4 : -18)),
+        stamina: Math.min(90, Math.round(opp.physicality * 0.90 + jitter)),
+        composure: Math.min(88, Math.round(opp.discipline * 0.92 + jitter + diff.oppRatingDelta * 0.5)),
+        fitness: diff.oppFitMin + ((idx * 3) % (fitSpan + 1)),
         injuryProneness: 28,
         injured: false,
         traits: [],
@@ -1754,5 +1777,293 @@ window.Meadowline = window.Meadowline || {};
       return 'Standard defensive line protecting both box depth and midfield compactness.';
     }
     return '';
+  };
+
+  /* ========================================================================
+     PHASE 23: WORLD PLAYER DATABASE (ALL 6 DOMESTIC CLUBS + 4 FOREIGN LEAGUES)
+     155+ persistent players with attributes, traits, market value & history
+     ======================================================================== */
+  M.FOREIGN_LEAGUES = [
+    {
+      id: 'iberia', name: 'Iberia Primera', region: 'ESP / POR', badge: 'IBE',
+      clubs: [
+        { id: 'ib_sol', name: 'Real Solis', primary: '#F59E0B', secondary: '#451A03' },
+        { id: 'ib_mar', name: 'Atlético Marbella', primary: '#EC4899', secondary: '#500724' },
+        { id: 'ib_por', name: 'FC Douro', primary: '#2563EB', secondary: '#172554' }
+      ],
+      nats: ['ESP', 'POR', 'ARG', 'COL'],
+      styleBonus: { passing: 5, composure: 4, pace: 2 }
+    },
+    {
+      id: 'nordic', name: 'Nordic Eliteserien', region: 'NOR / SWE / DEN', badge: 'NOR',
+      clubs: [
+        { id: 'no_fjo', name: 'Fjord BK', primary: '#06B6D4', secondary: '#164E63' },
+        { id: 'no_val', name: 'Valkyrja IF', primary: '#6366F1', secondary: '#1E1B4B' },
+        { id: 'no_ska', name: 'Skagerrak FC', primary: '#10B981', secondary: '#064E3B' }
+      ],
+      nats: ['NOR', 'SWE', 'DEN', 'ISL'],
+      styleBonus: { stamina: 6, defending: 4, finishing: 2 }
+    },
+    {
+      id: 'alpen', name: 'Alpen Bundesliga', region: 'GER / AUT / SUI', badge: 'ALP',
+      clubs: [
+        { id: 'al_rhe', name: 'Rheinwerk 04', primary: '#EF4444', secondary: '#450A0A' },
+        { id: 'al_tir', name: 'SV Tirol', primary: '#8B5CF6', secondary: '#2E1065' },
+        { id: 'al_hel', name: 'FC Helvetia', primary: '#F97316', secondary: '#431407' }
+      ],
+      nats: ['GER', 'AUT', 'SUI', 'CRO'],
+      styleBonus: { pace: 4, stamina: 4, defending: 3 }
+    },
+    {
+      id: 'atlantico', name: 'Atlántico Serie A', region: 'BRA / ARG / URU', badge: 'ATL',
+      clubs: [
+        { id: 'at_rio', name: 'Estrela do Sul', primary: '#FBBF24', secondary: '#1E3A8A' },
+        { id: 'at_pla', name: 'Club La Plata', primary: '#38BDF8', secondary: '#0C4A6E' },
+        { id: 'at_mon', name: 'Montevideo SC', primary: '#A855F7', secondary: '#3B0764' }
+      ],
+      nats: ['BRA', 'ARG', 'URU', 'CHI'],
+      styleBonus: { pace: 5, finishing: 5, passing: 3 }
+    }
+  ];
+
+  function seededRand(seed) {
+    var x = Math.imul(seed ^ 0x6d2b79f5, 0x27d4eb2d) >>> 0;
+    x ^= x >>> 15;
+    x = Math.imul(x, 0x85ebca6b) >>> 0;
+    return ((x ^ (x >>> 13)) >>> 0) / 4294967296;
+  }
+
+  function buildHistoricalSeasons(seed, pos, ovr, age) {
+    var yearsBack = Math.min(3, Math.max(1, age - 18));
+    var hist = [];
+    var totalApps = 0, totalMin = 0, totalG = 0, totalA = 0, ratingSum = 0;
+    for (var y = yearsBack; y >= 1; y--) {
+      var r1 = seededRand(seed + y * 131);
+      var r2 = seededRand(seed + y * 257);
+      var r3 = seededRand(seed + y * 389);
+      var apps = Math.round(6 + r1 * 4);
+      var mins = Math.round(apps * (68 + r2 * 20));
+      var goals = pos === 'FWD' ? Math.round(2 + r2 * 6 + (ovr - 72) * 0.14)
+        : pos === 'MID' ? Math.round(r2 * 4 + (ovr - 74) * 0.08)
+        : pos === 'DEF' ? (r2 > 0.65 ? 1 : 0) : 0;
+      var assists = pos === 'MID' ? Math.round(1 + r3 * 5)
+        : pos === 'FWD' ? Math.round(r3 * 3)
+        : pos === 'DEF' ? Math.round(r3 * 2) : 0;
+      var avgRat = Number(Math.max(6.0, Math.min(8.4, 6.45 + (ovr - 70) * 0.04 + (r1 - 0.4) * 0.55)).toFixed(2));
+      goals = Math.max(0, goals);
+      assists = Math.max(0, assists);
+      hist.push({
+        season: 'Prior -' + y + 'Y',
+        apps: apps, minutes: mins, goals: goals, assists: assists, avgRating: avgRat
+      });
+      totalApps += apps; totalMin += mins; totalG += goals; totalA += assists;
+      ratingSum += avgRat * apps;
+    }
+    return {
+      seasonHistory: hist,
+      career: {
+        apps: totalApps, minutes: totalMin, goals: totalG, assists: totalA,
+        keyPasses: Math.round(totalApps * (pos === 'MID' ? 2.4 : 1.1)),
+        tackles: Math.round(totalApps * (pos === 'DEF' ? 2.8 : pos === 'MID' ? 1.9 : 0.6)),
+        cleanSheets: (pos === 'GK' || pos === 'DEF') ? Math.round(totalApps * 0.38) : 0,
+        goalsConceded: (pos === 'GK' || pos === 'DEF') ? Math.round(totalApps * 0.9) : 0,
+        ratingSum: ratingSum,
+        avgRating: totalApps ? Number((ratingSum / totalApps).toFixed(2)) : 6.7,
+        formLast5: [6.7, 6.9, 7.1, 6.8, 7.0],
+        injuryHistory: [],
+        seasonsPlayed: yearsBack
+      }
+    };
+  }
+
+  M.createWorldPlayerDatabase = function () {
+    var players = [];
+    var benchFirsts = ['A.', 'B.', 'C.', 'D.', 'E.', 'F.', 'G.', 'H.', 'I.', 'J.', 'K.', 'L.', 'M.', 'N.', 'O.', 'P.', 'R.', 'S.', 'T.', 'V.'];
+    var benchLasts = ['Arias', 'Bauer', 'Cavalcanti', 'Dahl', 'Eriksen', 'Fontes', 'Gruber', 'Hagen', 'Ilic', 'Jansen', 'Keller', 'Lopes', 'Mendez', 'Nogueira', 'Olsen', 'Pinto', 'Ramos', 'Sorensen', 'Tavares', 'Vogel', 'Winkler', 'Zuber', 'Moretti', 'Silva', 'Lind', 'Costa', 'Berg', 'Kovacs', 'Novotny', 'Salazar'];
+    var roleLabels = {
+      GK: ['Sweeper Keeper', 'Shot Stopper', 'Commanding GK'],
+      DEF: ['Ball-Playing CB', 'Stopper CB', 'Wing-Back', 'Inverted FB'],
+      MID: ['Deep Playmaker', 'Box-to-Box', 'Anchor Mid', 'Adv. Playmaker'],
+      FWD: ['Complete Striker', 'Inside Forward', 'Pressing FWD', 'Direct Winger']
+    };
+    var traitPools = {
+      GK: ['sweeper', 'ironman', 'press-resistant'],
+      DEF: ['sweeper', 'ironman', 'press-resistant', 'engine'],
+      MID: ['playmaker', 'engine', 'press-resistant', 'sweeper'],
+      FWD: ['clinical', 'engine', 'press-resistant']
+    };
+    var domNats = ['ENG', 'GER', 'ESP', 'FRA', 'NED', 'SCO', 'SWE', 'DEN'];
+
+    // 1. All 5 Domestic Rival Clubs — 18 persistent players each (90 players)
+    M.CLUBS.forEach(function (club, cIdx) {
+      if (club.isUser) return;
+      var form = M.FORMATIONS[club.formation || '4-3-3'] || M.FORMATIONS['4-3-3'];
+      var base = Math.round((club.cohesion + club.discipline) / 2) - 4;
+      var extraPos = ['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD', 'FWD'];
+
+      for (var i = 0; i < 18; i++) {
+        var seed = (cIdx + 1) * 1009 + i * 73;
+        var isStarter = i < 11;
+        var pos = isStarter ? form.slots[i].role : extraPos[i - 11];
+        var name = isStarter && club.rosterNames[i]
+          ? club.rosterNames[i]
+          : (benchFirsts[(seed + i) % benchFirsts.length] + ' ' + benchLasts[(seed * 3 + i) % benchLasts.length]);
+        var age = isStarter ? (22 + (seed % 9)) : (18 + (seed % 8));
+        var jitter = ((i * 7 + cIdx * 3) % 9) - 4;
+        var rBase = Math.max(60, Math.min(85, base + (isStarter ? 1 : -5) + jitter));
+
+        var p = {
+          id: 'w_' + club.id + '_' + i,
+          number: isStarter ? (i + 1) : (12 + i),
+          name: name,
+          pos: pos,
+          role: roleLabels[pos][seed % roleLabels[pos].length],
+          age: age,
+          nationality: domNats[(seed + cIdx) % domNats.length],
+          clubId: club.id,
+          clubName: club.name,
+          leagueId: 'domestic',
+          leagueName: 'Touchline Premier',
+          kitPrimary: club.primary,
+          kitSecondary: club.secondary,
+          pace: Math.min(91, Math.max(46, rBase + (pos === 'FWD' ? 5 : pos === 'GK' ? -18 : 1))),
+          passing: Math.min(91, Math.max(52, rBase + (club.identity === 'Possession' ? 4 : 0) + (pos === 'MID' ? 4 : 0))),
+          defending: Math.min(91, Math.max(36, rBase + (pos === 'DEF' || pos === 'GK' ? 5 : -16))),
+          finishing: Math.min(91, Math.max(24, rBase + (pos === 'FWD' ? 6 : -18))),
+          stamina: Math.min(92, Math.max(62, Math.round(club.physicality * 0.90 + jitter))),
+          composure: Math.min(91, Math.max(56, Math.round(club.discipline * 0.92 + jitter))),
+          fitness: 92 + (i % 7),
+          injuryProneness: 22 + (seed % 26),
+          injuredWeeks: 0,
+          level: isStarter ? (2 + (seed % 4)) : (1 + (seed % 2)),
+          xp: 35, xpToNext: 110,
+          traits: isStarter && (seed % 2 === 0) ? [traitPools[pos][seed % traitPools[pos].length]] : [],
+          scouted: true,
+          morale: 78 + (seed % 14),
+          seasonStats: M.createEmptySeasonStats()
+        };
+        var ovr = M.computePlayerOverall(p);
+        p.value = M.computePlayerValue(p);
+        p.wage = M.computePlayerWage(p);
+        var histObj = buildHistoricalSeasons(seed, pos, ovr, age);
+        p.seasonHistory = histObj.seasonHistory;
+        p.career = histObj.career;
+        players.push(p);
+      }
+    });
+
+    // 2. 4 Foreign Leagues — 11 named international stars/prospects per league (44 players)
+    var foreignPools = {
+      iberia: [
+        ['R. Mendoza', 'GK'], ['D. Carvalho', 'DEF'], ['A. Serrano', 'DEF'], ['M. Guerreiro', 'DEF'],
+        ['P. Alcantara', 'MID'], ['T. Neves-Cruz', 'MID'], ['G. Montoya', 'MID'], ['L. Valero', 'MID'],
+        ['J. Fonseca', 'FWD'], ['C. Villalba', 'FWD'], ['I. Tejada', 'FWD']
+      ],
+      nordic: [
+        ['E. Solberg', 'GK'], ['H. Lindstrom', 'DEF'], ['K. Nystrom', 'DEF'], ['O. Halvorsen', 'DEF'],
+        ['S. Kristiansen', 'MID'], ['M. Engstrom', 'MID'], ['A. Holmgaard', 'MID'], ['V. Korhonen', 'MID'],
+        ['N. Bjerre', 'FWD'], ['F. Ekman', 'FWD'], ['T. Sigurdsson', 'FWD']
+      ],
+      alpen: [
+        ['L. Weiss', 'GK'], ['M. Kaufmann', 'DEF'], ['F. Baumgartner', 'DEF'], ['D. Kovacic', 'DEF'],
+        ['J. Brandtner', 'MID'], ['S. Hofer', 'MID'], ['K. Vogt', 'MID'], ['R. Lindner-Kerr', 'MID'],
+        ['T. Brenner', 'FWD'], ['A. Moser', 'FWD'], ['P. Novakovic', 'FWD']
+      ],
+      atlantico: [
+        ['G. Peixoto', 'GK'], ['R. Barreto', 'DEF'], ['M. Santoro', 'DEF'], ['L. Cabrera', 'DEF'],
+        ['D. Alencar', 'MID'], ['F. Paredes-Vega', 'MID'], ['N. Rocha', 'MID'], ['B. Gimenez', 'MID'],
+        ['V. Cordero', 'FWD'], ['E. Quiroga', 'FWD'], ['T. Barbosa', 'FWD']
+      ]
+    };
+
+    M.FOREIGN_LEAGUES.forEach(function (lg, lIdx) {
+      var list = foreignPools[lg.id] || [];
+      list.forEach(function (pair, idx) {
+        var seed = (lIdx + 11) * 2027 + idx * 97;
+        var club = lg.clubs[idx % lg.clubs.length];
+        var pos = pair[1];
+        var age = 19 + (seed % 10);
+        var isMarquee = idx === 4 || idx === 8 || idx === 9;
+        var base = isMarquee ? 79 : (70 + (seed % 8));
+        var sb = lg.styleBonus || {};
+
+        var p = {
+          id: 'wf_' + lg.id + '_' + idx,
+          number: 1 + ((idx * 3 + lIdx) % 34),
+          name: pair[0],
+          pos: pos,
+          role: roleLabels[pos][seed % roleLabels[pos].length],
+          age: age,
+          nationality: lg.nats[(seed + idx) % lg.nats.length],
+          clubId: club.id,
+          clubName: club.name,
+          leagueId: lg.id,
+          leagueName: lg.name,
+          kitPrimary: club.primary,
+          kitSecondary: club.secondary,
+          pace: Math.min(93, Math.max(48, base + (sb.pace || 0) + (pos === 'FWD' ? 5 : pos === 'GK' ? -18 : 0))),
+          passing: Math.min(93, Math.max(54, base + (sb.passing || 0) + (pos === 'MID' ? 5 : 0))),
+          defending: Math.min(93, Math.max(38, base + (sb.defending || 0) + (pos === 'DEF' || pos === 'GK' ? 5 : -16))),
+          finishing: Math.min(93, Math.max(24, base + (sb.finishing || 0) + (pos === 'FWD' ? 6 : -18))),
+          stamina: Math.min(94, Math.max(66, base + (sb.stamina || 0) + 2)),
+          composure: Math.min(93, Math.max(58, base + (sb.composure || 0) + 1)),
+          fitness: 94 + (idx % 6),
+          injuryProneness: 20 + (seed % 26),
+          injuredWeeks: 0,
+          level: isMarquee ? 4 : (age <= 21 ? 2 : 3),
+          xp: 40, xpToNext: 120,
+          traits: isMarquee ? [traitPools[pos][seed % traitPools[pos].length]] : (seed % 3 === 0 ? [traitPools[pos][(seed + 1) % traitPools[pos].length]] : []),
+          scouted: isMarquee, // Top stars are known; others can be scouted with 1 report!
+          morale: 80 + (seed % 12),
+          seasonStats: M.createEmptySeasonStats()
+        };
+        var ovr = M.computePlayerOverall(p);
+        p.value = M.computePlayerValue(p);
+        p.wage = M.computePlayerWage(p);
+        var histObj = buildHistoricalSeasons(seed, pos, ovr, age);
+        p.seasonHistory = histObj.seasonHistory;
+        p.career = histObj.career;
+        players.push(p);
+      });
+    });
+
+    return players;
+  };
+
+  // Advance live season stats for all world players after each matchday
+  M.simulateWorldMatchdayStats = function (worldDb, seasonNum, mdIdx) {
+    if (!Array.isArray(worldDb)) return;
+    worldDb.forEach(function (p, idx) {
+      if (!p.seasonStats) p.seasonStats = M.createEmptySeasonStats();
+      if (!p.career) p.career = { apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0, cleanSheets: 0, goalsConceded: 0, ratingSum: 0, avgRating: 6.7, formLast5: [], injuryHistory: [] };
+      var r = seededRand((seasonNum || 1) * 991 + (mdIdx || 0) * 137 + idx * 29);
+      if (r < 0.22) return; // rotated/rested
+      var mins = r > 0.45 ? 90 : 62;
+      var ovr = M.computePlayerOverall(p);
+      var gChance = p.pos === 'FWD' ? (0.28 + (ovr - 70) * 0.012) : p.pos === 'MID' ? 0.14 : p.pos === 'DEF' ? 0.04 : 0;
+      var aChance = p.pos === 'MID' ? (0.24 + (ovr - 70) * 0.01) : p.pos === 'FWD' ? 0.15 : p.pos === 'DEF' ? 0.08 : 0;
+      var g = Math.random() < gChance ? (Math.random() < 0.2 ? 2 : 1) : 0;
+      var a = Math.random() < aChance ? 1 : 0;
+      var rat = Number(Math.max(5.8, Math.min(9.4, 6.45 + g * 0.9 + a * 0.55 + (ovr - 72) * 0.03 + (Math.random() - 0.45) * 0.7)).toFixed(1));
+
+      p.seasonStats.apps += 1;
+      p.seasonStats.minutes += mins;
+      p.seasonStats.goals += g;
+      p.seasonStats.assists += a;
+      p.seasonStats.tackles += p.pos === 'DEF' ? (2 + (idx % 3)) : p.pos === 'MID' ? (1 + (idx % 2)) : 0;
+      p.seasonStats.keyPasses += p.pos === 'MID' ? (1 + (idx % 3)) : 0;
+      p.seasonStats.ratingSum += rat;
+      p.seasonStats.avgRating = Number((p.seasonStats.ratingSum / p.seasonStats.apps).toFixed(2));
+
+      p.career.apps += 1;
+      p.career.minutes += mins;
+      p.career.goals += g;
+      p.career.assists += a;
+      p.career.ratingSum += rat;
+      p.career.avgRating = Number((p.career.ratingSum / p.career.apps).toFixed(2));
+      if (!Array.isArray(p.career.formLast5)) p.career.formLast5 = [];
+      p.career.formLast5.push(rat);
+      if (p.career.formLast5.length > 5) p.career.formLast5.shift();
+    });
   };
 })(window.Meadowline);

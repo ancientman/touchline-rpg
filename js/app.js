@@ -19,7 +19,10 @@
     tactics: { mentality: 55, pressing: 55, tempo: 52, defensiveLine: 52 },
     strategy: { buildUpFocus: 'balanced', pressingTrigger: 'always', markingStyle: 'zonal' },
     matchMode: 'touchline',
-    appMode: 'touchline',
+    appMode: 'home',
+    difficulty: 'balanced',
+    assistedMode: true,
+    autopilotOpts: { xi: true, tactics: true, upgrades: true },
     matchPlans: { protectLead: true, chaseLate: true, autoSubFatigue: true },
     tacticalOverlays: { lines: false, traps: false, runs: false },
     customPresets: [null, null, null],
@@ -37,6 +40,7 @@
     finances: { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' },
     scoutReports: 2,
     transferMarket: [],
+    worldPlayers: [],
     hallOfFame: null,
     manager: { level: 1, xp: 0, xpToNext: 100, skillPoints: 1, perks: [] },
     preseason: null
@@ -45,6 +49,7 @@
   var engine = null;
   var renderer = null;
   var clubhouseRenderer = null;
+  var homeHeroRenderer = null;
   var shootoutRenderer = null;
   var shootoutState = null;
   var simTimer = null;
@@ -58,6 +63,7 @@
   var activeRosterFilter = 'all';
   var activeRpgTab = 'squad';
   var activeRpgSquadFilter = 'xi';
+  var activeWorldPos = 'ALL';
   var activeSlotId = 'slot_1';
   var needsOnboarding = false;
   var pbDraft = null;
@@ -65,9 +71,14 @@
   var selectedCustomSlot = 0;
   var analyticsSelectedPlayers = [];
   var analyticsHitPoints = [];
+  var activeAnalyticsTab = 'summary';
+  var selectedArchiveSeason = null;
+  var activeHistPos = 'ALL';
   var lastProgression = null;
   var lastMatchdayResults = [];
   var lastCupResultNote = '';
+  var aiLiveAutopilot = false;
+  var autopilotFeed = [];
 
   function $(id) { return document.getElementById(id); }
 
@@ -89,7 +100,7 @@
       m.xp -= m.xpToNext;
       m.level += 1;
       m.skillPoints += 1;
-      m.xpToNext = Math.round(m.xpToNext * 1.25);
+      m.xpToNext = Math.round(m.xpToNext * 1.16);
     }
   }
 
@@ -111,6 +122,9 @@
     if (!state.strategy) state.strategy = { buildUpFocus: 'balanced', pressingTrigger: 'always', markingStyle: 'zonal' };
     if (!state.matchMode) state.matchMode = 'touchline';
     if (!state.appMode) state.appMode = 'touchline';
+    if (!state.difficulty || !M.DIFFICULTIES[state.difficulty]) state.difficulty = 'balanced';
+    if (typeof state.assistedMode !== 'boolean') state.assistedMode = true;
+    if (!state.autopilotOpts) state.autopilotOpts = { xi: true, tactics: true, upgrades: true };
     if (!state.matchPlans) state.matchPlans = Object.assign({}, M.DEFAULT_MATCH_PLANS);
     if (!state.tacticalOverlays) state.tacticalOverlays = { lines: false, traps: false, runs: false };
     if (!Array.isArray(state.customPresets)) state.customPresets = [null, null, null];
@@ -118,6 +132,9 @@
     if (typeof state.scoutReports !== 'number') state.scoutReports = 2;
     if (!state.transferMarket || !state.transferMarket.length) {
       state.transferMarket = M.generateTransferMarket(state.season || 1, 'init');
+    }
+    if (!Array.isArray(state.worldPlayers) || state.worldPlayers.length < 40) {
+      state.worldPlayers = M.createWorldPlayerDatabase();
     }
     if (!state.hallOfFame) state.hallOfFame = M.createInitialHallOfFame();
     if (!Array.isArray(state.hallOfFame.seasonArchives)) state.hallOfFame.seasonArchives = [];
@@ -177,7 +194,10 @@
       tactics: { mentality: 55, pressing: 55, tempo: 52, defensiveLine: 52 },
       strategy: { buildUpFocus: 'balanced', pressingTrigger: 'always', markingStyle: 'zonal' },
       matchMode: 'touchline',
-      appMode: 'touchline',
+      appMode: 'home',
+      difficulty: 'balanced',
+      assistedMode: true,
+      autopilotOpts: { xi: true, tactics: true, upgrades: true },
       matchPlans: Object.assign({}, M.DEFAULT_MATCH_PLANS),
       tacticalOverlays: { lines: false, traps: false, runs: false },
       customPresets: [null, null, null],
@@ -195,6 +215,7 @@
       finances: { transferBudget: 1200, wageBudget: 115, lastPayoutNote: '' },
       scoutReports: 2,
       transferMarket: M.generateTransferMarket(1, 'open'),
+      worldPlayers: M.createWorldPlayerDatabase(),
       hallOfFame: M.createInitialHallOfFame(),
       manager: { level: 1, xp: 0, xpToNext: 100, skillPoints: 1, perks: [] },
       preseason: null
@@ -276,17 +297,37 @@
     return M.getClubById(fx.home === M.USER_CLUB_ID ? fx.away : fx.home);
   }
 
+  function showToast(msg) {
+    var el = $('game-toast');
+    if (!el || !msg) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.hidden = true; }, 2400);
+  }
+
   function showScreen(name) {
-    ['prematch', 'match', 'postmatch', 'preseason', 'rpg-hub'].forEach(function (s) {
+    ['home', 'prematch', 'match', 'postmatch', 'preseason', 'rpg-hub', 'autopilot'].forEach(function (s) {
       var el = $('screen-' + s);
       if (el) el.classList.toggle('active', s === name);
       var pill = $('pill-' + s);
       if (pill) pill.classList.toggle('active', s === name);
     });
+    // Hide persistent PWA bottom tab bar during live 90-min pitch match so the stadium gets 100% focus
+    var bnav = $('pwa-bottom-nav');
+    if (bnav) bnav.hidden = (name === 'match');
+    updateBottomNavActive(name);
+
+    var isHome = name === 'home';
+    if (isHome) {
+      if (!homeHeroRenderer && $('home-hero-canvas')) {
+        homeHeroRenderer = new M.HomeHeroRenderer($('home-hero-canvas'));
+      }
+      if (homeHeroRenderer) homeHeroRenderer.start();
+    } else if (homeHeroRenderer) {
+      homeHeroRenderer.stop();
+    }
     var isRpg = name === 'rpg-hub';
-    var dock = $('rpg-thumb-dock');
-    if (dock) dock.hidden = !isRpg;
-    document.body.classList.toggle('rpg-mode-active', isRpg);
     if (isRpg) {
       if (!clubhouseRenderer && $('rpg-clubhouse-canvas')) {
         clubhouseRenderer = new M.ClubhouseRenderer($('rpg-clubhouse-canvas'));
@@ -298,24 +339,103 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function updateBottomNavActive(screenName) {
+    var map = { home: 'home', prematch: 'touchline', postmatch: 'touchline', preseason: 'touchline', 'rpg-hub': 'rpg', autopilot: 'autopilot' };
+    var target = map[screenName] || state.appMode || 'home';
+    document.querySelectorAll('.bnav-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.bnav === target);
+    });
+  }
+
+  function openGameHubPopup() {
+    M.Audio.playClick();
+    updateAssistedAndDifficultyUI();
+    updateTopbar();
+    if ($('game-hub-popup')) $('game-hub-popup').hidden = false;
+  }
+
+  function closeGameHubPopup() {
+    if ($('game-hub-popup')) $('game-hub-popup').hidden = true;
+  }
+
   function updateAppModeButtons() {
-    var isRpg = state.appMode === 'rpg';
-    if ($('btn-appmode-touchline')) $('btn-appmode-touchline').classList.toggle('active', !isRpg);
-    if ($('btn-appmode-rpg')) $('btn-appmode-rpg').classList.toggle('active', isRpg);
+    var m = state.appMode || 'home';
+    if ($('btn-appmode-home')) $('btn-appmode-home').classList.toggle('active', m === 'home');
+    if ($('btn-appmode-touchline')) $('btn-appmode-touchline').classList.toggle('active', m === 'touchline');
+    if ($('btn-appmode-rpg')) $('btn-appmode-rpg').classList.toggle('active', m === 'rpg');
+    if ($('btn-appmode-autopilot')) $('btn-appmode-autopilot').classList.toggle('active', m === 'autopilot');
+  }
+
+  function renderHomeHub() {
+    updateTopbar();
+    updateAppModeButtons();
+    updateAssistedAndDifficultyUI();
+    var userClub = M.CLUBS[0];
+    var table = M.computeLeagueTable(state.schedule);
+    var posIdx = table.findIndex(function (r) { return r.isUser; });
+    var userRow = table[posIdx] || { pts: 0, w: 0, d: 0, l: 0 };
+    var opp = currentOpponent();
+    var wObj = M.WEATHER_TYPES[state.currentWeather] || M.WEATHER_TYPES.clear;
+    var cupTie = getActiveUserCupTie();
+
+    if ($('home-club-crest')) $('home-club-crest').innerHTML = M.renderClubCrest(userClub, 62);
+    if ($('home-club-name')) $('home-club-name').textContent = userClub.name;
+    if ($('home-campaign-line')) {
+      $('home-campaign-line').textContent =
+        'Season ' + state.season + ' · Matchday ' + Math.min(state.matchdayIdx + 1, 10) + ' of 10 · Manager L' +
+        state.manager.level + ' · ' + ordinal(posIdx + 1) + ' (' + userRow.pts + ' pts)';
+    }
+    if ($('home-next-fixture')) {
+      $('home-next-fixture').textContent = (cupTie ? ('Cup ' + getCupRoundName(state.cup.roundIdx) + ': ') : 'Next Match: ') +
+        'vs ' + opp.name + ' · ' + wObj.icon + ' ' + wObj.name;
+    }
+
+    // Render top 4 squad stars with close-up face-only RPG portraits
+    var row = $('home-stars-row');
+    if (row) {
+      row.innerHTML = '';
+      var top4 = state.roster.slice().sort(function (a, b) {
+        return M.computePlayerOverall(b) - M.computePlayerOverall(a);
+      }).slice(0, 4);
+      var kit = { primary: userClub.primary, secondary: userClub.secondary, pattern: userClub.pattern };
+      top4.forEach(function (p) {
+        var ovr = M.computePlayerOverall(p);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'home-star-tile';
+        btn.innerHTML =
+          '<canvas width="108" height="132"></canvas>' +
+          '<div class="home-star-meta">' +
+            '<strong>' + p.name + '</strong>' +
+            '<span>' + p.pos + ' · L' + p.level + ' · ' + ovr + ' OVR</span>' +
+            '<span>FIT ' + Math.round(p.fitness) + '% · ' + (p.role || 'Starter') + '</span>' +
+          '</div>';
+        btn.addEventListener('click', function () { openPlayerProfile(p.id); });
+        row.appendChild(btn);
+        M.drawPlayerPortrait(btn.querySelector('canvas'), p, kit);
+      });
+    }
   }
 
   function switchAppMode(mode) {
     M.Audio.playClick();
-    state.appMode = mode === 'rpg' ? 'rpg' : 'touchline';
+    state.appMode = (mode === 'rpg' || mode === 'autopilot' || mode === 'home') ? mode : 'touchline';
     if (state.appMode === 'rpg') state.matchMode = 'director';
+    if (state.appMode !== 'autopilot') aiLiveAutopilot = false;
     saveState();
     updateAppModeButtons();
-    if (state.preseason) {
+    if (state.appMode === 'home') {
+      renderHomeHub();
+      showScreen('home');
+    } else if (state.preseason) {
       renderPreSeason();
       showScreen('preseason');
     } else if (state.appMode === 'rpg') {
       renderRpgHub();
       showScreen('rpg-hub');
+    } else if (state.appMode === 'autopilot') {
+      renderAutopilotHub();
+      showScreen('autopilot');
     } else {
       renderPrematch();
       showScreen('prematch');
@@ -324,11 +444,241 @@
 
   function switchRpgTab(tab) {
     activeRpgTab = tab;
-    ['squad', 'league', 'tactics'].forEach(function (t) {
+    ['squad', 'world', 'league', 'tactics'].forEach(function (t) {
       var btn = $('btn-rpgtab-' + t);
       var pane = $('rpg-pane-' + t);
       if (btn) btn.classList.toggle('active', t === tab);
       if (pane) pane.hidden = t !== tab;
+    });
+    if (tab === 'world') renderWorldPlayerBrowser();
+  }
+
+  function createCompactPlayerCard(p, opts) {
+    var o = opts || {};
+    var tier = M.getPlayerRarityTier ? M.getPlayerRarityTier(p) : { id: 'bronze', label: 'COMMON' };
+    var card = document.createElement('div');
+    card.className = 'rpg-card-compact tier-' + tier.id;
+    var c = p.career || {};
+    var ss = p.seasonStats || {};
+    var isExternal = !!o.isExternal;
+    var isScouted = !isExternal || p.scouted !== false;
+    var stats6 = [
+      ['PAC', p.pace], ['PAS', p.passing], ['DEF', p.defending],
+      ['FIN', p.finishing], ['STA', p.stamina], ['CMP', p.composure]
+    ];
+    var tilesHtml = stats6.map(function (st, idx) {
+      var v20 = Math.max(1, Math.min(20, Math.round(st[1] / 5)));
+      if (!isScouted) {
+        var lo = Math.max(1, v20 - 2), hi = Math.min(20, v20 + 2);
+        return '<div class="cc-stat-tile is-fog"><span>' + st[0] + '</span><strong>' + lo + '–' + hi + '</strong></div>';
+      }
+      var cls = v20 >= 16 ? ' is-gold' : v20 >= 13 ? ' is-emerald' : '';
+      return '<div class="cc-stat-tile' + cls + '"><span>' + st[0] + '</span><strong>' + v20 + '</strong></div>';
+    }).join('');
+
+    var apps = (ss.apps || c.apps || 0);
+    var goals = (ss.apps ? ss.goals : (c.goals || 0));
+    var assists = (ss.apps ? ss.assists : (c.assists || 0));
+    var avgRat = (ss.apps && ss.avgRating) ? ss.avgRating : (c.avgRating || 6.8);
+    var firstTrait = (isScouted && p.traits && p.traits.length && M.TRAITS[p.traits[0]])
+      ? '<span class="rpg-trait-pill">' + M.TRAITS[p.traits[0]].short + '</span>'
+      : (!isScouted ? '<span class="player-role">Unscouted</span>' : '');
+    var subLine = isExternal
+      ? ((p.clubName || 'Club') + ' · ' + (p.nationality || 'INT') + ' · ' + (p.age || 24) + 'y')
+      : ((p.role || p.pos) + ' · ' + (p.age || 24) + 'y');
+
+    var actionsHtml = '';
+    if (isExternal) {
+      var fee = p.value || M.computePlayerValue(p);
+      actionsHtml = '<div class="cc-actions">' +
+        (!isScouted ? '<button type="button" class="btn btn-tactile btn-sm" data-wscout="' + p.id + '">Scout</button>' : '') +
+        '<button type="button" class="btn btn-primary btn-sm" data-wrecruit="' + p.id + '">Sign $' + fee + 'k</button>' +
+      '</div>';
+    }
+
+    card.innerHTML =
+      '<div class="cc-top">' +
+        '<div class="cc-name-wrap">' +
+          '<span class="cc-name">#' + (p.number || 9) + ' ' + p.name + '</span>' +
+          '<span class="cc-sub">' + subLine + '</span>' +
+        '</div>' +
+        '<span class="rarity-badge tier-' + tier.id + '">' + tier.label + '</span>' +
+      '</div>' +
+      '<div class="cc-portrait-wrap"><canvas class="rpg-portrait-canvas" width="108" height="132"></canvas></div>' +
+      '<div class="cc-stat-tiles">' + tilesHtml + '</div>' +
+      '<div class="cc-impact-row">' +
+        '<span>' + apps + 'A · ' + goals + 'G/' + assists + 'A</span>' +
+        '<span>★ ' + Number(avgRat).toFixed(1) + '</span>' +
+      '</div>' +
+      '<div class="cc-meta-pills">' +
+        (isExternal
+          ? '<span class="delta-chip">$' + (p.value || M.computePlayerValue(p)) + 'k</span>'
+          : '<span class="fit-pill ' + M.fitnessClass(p.fitness) + '">FIT ' + Math.round(p.fitness) + '%</span>') +
+        firstTrait +
+      '</div>' +
+      actionsHtml;
+
+    card.addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      openPlayerProfile(isExternal ? p : p.id);
+    });
+    if (isExternal) {
+      var scBtn = card.querySelector('[data-wscout]');
+      if (scBtn) scBtn.addEventListener('click', function (e) { e.stopPropagation(); scoutWorldPlayer(p.id); });
+      var recBtn = card.querySelector('[data-wrecruit]');
+      if (recBtn) recBtn.addEventListener('click', function (e) { e.stopPropagation(); recruitWorldPlayer(p.id); });
+    }
+
+    var kit = isExternal
+      ? { primary: p.kitPrimary || '#6366F1', secondary: p.kitSecondary || '#1E1B4B', pattern: 'solid' }
+      : { primary: M.CLUBS[0].primary, secondary: M.CLUBS[0].secondary, pattern: M.CLUBS[0].pattern };
+    M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, kit);
+    return card;
+  }
+
+  function setWorldStatus(msg, isErr) {
+    var el = $('world-status-line');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'hub-status-line' + (isErr ? ' err' : '');
+  }
+
+  function scoutWorldPlayer(pid) {
+    var p = (state.worldPlayers || []).find(function (x) { return x.id === pid; });
+    if (!p || p.scouted) return;
+    if ((state.scoutReports || 0) <= 0) {
+      setWorldStatus('No Scout Reports left this matchday — reports replenish after each match.', true);
+      return;
+    }
+    M.Audio.playClick();
+    state.scoutReports -= 1;
+    p.scouted = true;
+    saveState();
+    setWorldStatus('Scout Report complete: full attributes & traits unlocked for ' + p.name + ' (' + p.clubName + ', ' + p.leagueName + ')!', false);
+    renderWorldPlayerBrowser();
+  }
+
+  function recruitWorldPlayer(pid) {
+    var idx = (state.worldPlayers || []).findIndex(function (x) { return x.id === pid; });
+    if (idx === -1) return;
+    var p = state.worldPlayers[idx];
+    if (state.roster.length >= 26) {
+      setWorldStatus('Squad cap (26) reached — sell or loan out a player in Transfers first.', true);
+      return;
+    }
+    var fee = p.value || M.computePlayerValue(p);
+    var wage = p.wage || M.computePlayerWage(p);
+    if (state.finances.transferBudget < fee) {
+      setWorldStatus('Insufficient Transfer Budget ($' + fee + 'k required; you have $' + state.finances.transferBudget + 'k).', true);
+      return;
+    }
+    if (currentWageBill() + wage > state.finances.wageBudget) {
+      setWorldStatus('Wage cap exceeded ($' + (currentWageBill() + wage) + 'k > $' + state.finances.wageBudget + 'k/wk).', true);
+      return;
+    }
+    M.Audio.playClick();
+    state.finances.transferBudget -= fee;
+    var benchCount = state.roster.filter(function (x) { return !x.starter && x.regStatus === 'bench'; }).length;
+    var recruited = Object.assign({}, p, {
+      id: 'p_rec_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+      starter: false,
+      slotIndex: -1,
+      regStatus: benchCount < 7 ? 'bench' : 'reserve',
+      contractType: 'Permanent',
+      squadRole: 'Rotation',
+      morale: 86,
+      benchedStreak: 0,
+      scouted: true
+    });
+    state.roster.push(recruited);
+    state.worldPlayers.splice(idx, 1);
+    saveState();
+    setWorldStatus('✓ Recruited ' + recruited.name + ' from ' + p.clubName + ' (' + p.leagueName + ') for $' + fee + 'k!', false);
+    renderWorldPlayerBrowser();
+    if ($('player-profile-modal') && !$('player-profile-modal').hidden) $('player-profile-modal').hidden = true;
+  }
+
+  function renderWorldPlayerBrowser() {
+    var sel = $('world-league-filter');
+    var grid = $('world-cards-grid');
+    if (!sel || !grid) return;
+
+    if (!Array.isArray(state.worldPlayers) || state.worldPlayers.length < 40) {
+      state.worldPlayers = M.createWorldPlayerDatabase();
+    }
+
+    // Populate club/league dropdown once
+    if (!sel.options.length) {
+      var opts = [
+        ['all-world', 'All World Players (' + (state.roster.length + state.worldPlayers.length) + ')'],
+        ['domestic-all', 'Touchline Premier — All 6 Clubs'],
+        ['club:' + M.USER_CLUB_ID, 'My Club: ' + M.CLUBS[0].name]
+      ];
+      M.CLUBS.forEach(function (c) {
+        if (!c.isUser) opts.push(['club:' + c.id, 'Club: ' + c.name + ' (' + c.identity + ')']);
+      });
+      opts.push(['foreign-all', 'Foreign Leagues — All 4 International Leagues']);
+      M.FOREIGN_LEAGUES.forEach(function (lg) {
+        opts.push(['league:' + lg.id, 'Foreign: ' + lg.name + ' (' + lg.region + ')']);
+      });
+      opts.forEach(function (pair) { sel.add(new Option(pair[1], pair[0])); });
+      sel.value = 'foreign-all';
+    }
+
+    if ($('world-budget-pills')) {
+      $('world-budget-pills').innerHTML =
+        '<span class="fin-chip">Budget <strong>$' + state.finances.transferBudget.toLocaleString() + 'k</strong></span>' +
+        '<span class="fin-chip">Wages <strong>$' + currentWageBill() + 'k/$' + state.finances.wageBudget + 'k</strong></span>' +
+        '<span class="fin-chip">Scouts <strong>' + state.scoutReports + '</strong></span>';
+    }
+
+    var filterVal = sel.value || 'foreign-all';
+    var q = ($('world-search-input') ? $('world-search-input').value : '').trim().toLowerCase();
+    var sortBy = $('world-sort-select') ? $('world-sort-select').value : 'ovr';
+
+    var userWrapped = state.roster.map(function (p) {
+      return Object.assign({}, p, { clubId: M.USER_CLUB_ID, clubName: M.CLUBS[0].name, leagueId: 'domestic', leagueName: 'Touchline Premier', _isUserClub: true });
+    });
+
+    var pool = [];
+    if (filterVal === 'all-world') pool = userWrapped.concat(state.worldPlayers);
+    else if (filterVal === 'domestic-all') pool = userWrapped.concat(state.worldPlayers.filter(function (p) { return p.leagueId === 'domestic'; }));
+    else if (filterVal === 'foreign-all') pool = state.worldPlayers.filter(function (p) { return p.leagueId !== 'domestic'; });
+    else if (filterVal.indexOf('club:') === 0) {
+      var cid = filterVal.slice(5);
+      pool = cid === M.USER_CLUB_ID ? userWrapped : state.worldPlayers.filter(function (p) { return p.clubId === cid; });
+    } else if (filterVal.indexOf('league:') === 0) {
+      var lid = filterVal.slice(7);
+      pool = state.worldPlayers.filter(function (p) { return p.leagueId === lid; });
+    }
+
+    if (activeWorldPos !== 'ALL') {
+      pool = pool.filter(function (p) { return p.pos === activeWorldPos; });
+    }
+    if (q) {
+      pool = pool.filter(function (p) {
+        return (p.name || '').toLowerCase().indexOf(q) !== -1 ||
+          (p.clubName || '').toLowerCase().indexOf(q) !== -1 ||
+          (p.nationality || '').toLowerCase().indexOf(q) !== -1 ||
+          (p.leagueName || '').toLowerCase().indexOf(q) !== -1;
+      });
+    }
+
+    pool.sort(function (a, b) {
+      if (sortBy === 'rating') return ((b.career && b.career.avgRating) || 0) - ((a.career && a.career.avgRating) || 0);
+      if (sortBy === 'goals') return ((b.career && b.career.goals) || 0) - ((a.career && a.career.goals) || 0);
+      if (sortBy === 'value') return (b.value || M.computePlayerValue(b)) - (a.value || M.computePlayerValue(a));
+      if (sortBy === 'age') return (a.age || 25) - (b.age || 25);
+      return M.computePlayerOverall(b) - M.computePlayerOverall(a);
+    });
+
+    if ($('world-count-label')) {
+      $('world-count-label').textContent = 'Showing ' + Math.min(pool.length, 48) + ' of ' + pool.length + ' players';
+    }
+
+    grid.innerHTML = '';
+    pool.slice(0, 48).forEach(function (p) {
+      grid.appendChild(createCompactPlayerCard(p, { isExternal: !p._isUserClub }));
     });
   }
 
@@ -414,71 +764,7 @@
       $('rpg-squad-eyebrow').textContent = state.roster.length + '-Player Squad · Showing ' + list.length + ' · Tap any portrait for Character Sheet';
     }
     list.forEach(function (p) {
-      var tier = M.getPlayerRarityTier ? M.getPlayerRarityTier(p) : { id: 'blue', label: 'UNCOMMON' };
-      var card = document.createElement('div');
-      card.className = 'rpg-player-card tier-' + tier.id;
-      var c = p.career || {};
-      var form = (c.formLast5 && c.formLast5.length) ? c.formLast5 : [6.5, 6.8, 6.7, 7.0, 6.9];
-      var dotsHtml = '<span class="rpg-form-dots" title="Recent Form">' + form.slice(-5).map(function (v) {
-        var cls = v >= 7.0 ? 'is-good' : v >= 6.2 ? 'is-mid' : 'is-low';
-        return '<i class="rpg-fdot ' + cls + '"></i>';
-      }).join('') + '</span>';
-      var fitCls = M.fitnessClass(p.fitness);
-      var xpPct = Math.min(100, Math.round(((p.xp || 0) / Math.max(1, p.xpToNext || 100)) * 100));
-      var stats6 = [
-        ['PAC', p.pace], ['PAS', p.passing], ['DEF', p.defending],
-        ['FIN', p.finishing], ['STA', p.stamina], ['CMP', p.composure]
-      ];
-      var statBarsHtml = stats6.map(function (st) {
-        var v20 = Math.max(1, Math.min(20, Math.round(st[1] / 5)));
-        var pct = Math.min(100, Math.max(10, Math.round((v20 / 20) * 100)));
-        var tierCls = v20 >= 16 ? ' is-gold' : v20 >= 13 ? ' is-emerald' : ' is-blue';
-        return '<div class="rpg-sbar-row">' +
-          '<span class="rpg-sbar-lbl">' + st[0] + '</span>' +
-          '<div class="rpg-sbar-track"><div class="rpg-sbar-fill' + tierCls + '" style="width:' + pct + '%"></div></div>' +
-          '<span class="rpg-sbar-val">' + v20 + '</span>' +
-        '</div>';
-      }).join('');
-
-      // Subtle inline hexagonal attribute radar watermark behind stat gauges
-      var rPts = stats6.map(function (st, idx) {
-        var ang = -Math.PI / 2 + (Math.PI * 2 * idx) / 6;
-        var rr = 42 * Math.max(0.18, Math.min(1, st[1] / 100));
-        return (50 + Math.cos(ang) * rr).toFixed(1) + ',' + (50 + Math.sin(ang) * rr).toFixed(1);
-      }).join(' ');
-      var radarWatermark =
-        '<svg class="rpg-radar-watermark" viewBox="0 0 100 100" aria-hidden="true">' +
-          '<polygon points="50,8 86,29 86,71 50,92 14,71 14,29" fill="none" stroke="#C9A44C" stroke-opacity="0.22" stroke-width="0.9"/>' +
-          '<polygon points="50,22 74,36 74,64 50,78 26,64 26,36" fill="none" stroke="#C9A44C" stroke-opacity="0.14" stroke-width="0.7"/>' +
-          '<polygon points="' + rPts + '" fill="rgba(201,164,76,0.18)" stroke="#C9A44C" stroke-opacity="0.55" stroke-width="1.2"/>' +
-        '</svg>';
-
-      var traitTags = (p.traits || []).slice(0, 2).map(function (tid) {
-        return M.TRAITS[tid] ? '<span class="rpg-trait-pill">' + M.TRAITS[tid].name + '</span>' : '';
-      }).join('');
-
-      card.innerHTML =
-        '<div class="rpg-card-header">' +
-          '<div class="rpg-card-title-col">' +
-            '<div class="rpg-card-title-wrap"><span class="rpg-pcard-num">#' + p.number + '</span><span class="rpg-pcard-name">' + p.name + '</span></div>' +
-            '<span class="rpg-pcard-meta">' + p.role + ' · ' + (p.age || 24) + 'y' + ((p.injuredWeeks || 0) > 0 ? ' · <strong style="color:#E08568">Out ' + p.injuredWeeks + 'w</strong>' : '') + '</span>' +
-          '</div>' +
-          '<span class="rarity-badge tier-' + tier.id + '">' + tier.label + '</span>' +
-        '</div>' +
-        '<div class="rpg-card-body">' +
-          '<canvas class="rpg-portrait-canvas" width="108" height="132"></canvas>' +
-          '<div class="rpg-pcard-info">' +
-            radarWatermark +
-            '<div class="rpg-stat-grid6">' + statBarsHtml + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="rpg-card-footer">' +
-          '<div class="rpg-xp-mini" title="Level ' + p.level + ' XP"><div class="rpg-xp-mini-fill" style="width:' + xpPct + '%"></div></div>' +
-          '<div class="rpg-pcard-bars"><span class="fit-pill ' + fitCls + '">FIT ' + Math.round(p.fitness) + '%</span><span>MOR <strong>' + (p.morale || 80) + '</strong></span>' + dotsHtml + traitTags + '</div>' +
-        '</div>';
-      card.addEventListener('click', function () { openPlayerProfile(p.id); });
-      grid.appendChild(card);
-      M.drawPlayerPortrait(card.querySelector('.rpg-portrait-canvas'), p, { primary: userClub.primary, secondary: userClub.secondary, pattern: userClub.pattern });
+      grid.appendChild(createCompactPlayerCard(p, { isExternal: false }));
     });
 
     // Stacked League Standings & Rival DNA Cards
@@ -569,7 +855,7 @@
     var mode = theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = mode;
     var meta = $('meta-theme-color');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0F1D18' : '#EFE7D6');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0D122B' : '#EFE7D6');
     var btn = $('theme-btn-label') || $('btn-toggle-theme');
     if (btn) btn.textContent = mode === 'dark' ? 'Theme: Dark' : 'Theme: Light';
     try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
@@ -595,10 +881,10 @@
     var mdNum = Math.min(state.matchdayIdx + 1, 10);
     var cupTie = getActiveUserCupTie();
     var userClub = M.CLUBS[0];
-    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 20);
+    $('brand-crest-wrap').innerHTML = M.renderClubCrest(userClub, 32);
     $('season-meta').textContent = cupTie
-      ? userClub.name + ' · Season ' + state.season + ' · touchline-RPG Cup (' + getCupRoundName(state.cup.roundIdx) + ')'
-      : userClub.name + ' · Season ' + state.season + ' · Matchday ' + mdNum + ' of 10';
+      ? userClub.name + ' · S' + state.season + ' · Cup ' + getCupRoundName(state.cup.roundIdx)
+      : userClub.name + ' · S' + state.season + ' · MD ' + mdNum + '/10';
     var rTitle = $('roster-club-title');
     if (rTitle) rTitle.textContent = userClub.name + ' Roster';
 
@@ -606,18 +892,26 @@
     var posIdx = table.findIndex(function (r) { return r.isUser; });
     var userRow = table[posIdx];
     $('club-record').innerHTML =
-      '<svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><rect x="2.5" y="10" width="3.5" height="5" rx="0.6" fill="#C9A44C"/><rect x="7.2" y="7" width="3.6" height="8" rx="0.6" fill="#E8CE82"/><rect x="12" y="11.2" width="3.5" height="3.8" rx="0.6" fill="#C9A44C"/><polygon points="9,2.2 9.7,4 11.6,4.1 10.1,5.2 10.6,7 9,6 7.4,7 7.9,5.2 6.4,4.1 8.3,4" fill="#E8CE82"/></svg> ' +
-      ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
+      '<svg class="ui-ico" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><rect x="2.5" y="10" width="3.5" height="5" rx="0.6" fill="#FBBF24"/><rect x="7.2" y="7" width="3.6" height="8" rx="0.6" fill="#FDE68A"/><rect x="12" y="11.2" width="3.5" height="3.8" rx="0.6" fill="#FBBF24"/><polygon points="9,2.2 9.7,4 11.6,4.1 10.1,5.2 10.6,7 9,6 7.4,7 7.9,5.2 6.4,4.1 8.3,4" fill="#FDE68A"/></svg> ' +
+      ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts';
 
     var sp = state.manager.skillPoints;
-    if ($('mgr-btn-label')) $('mgr-btn-label').textContent = 'Manager L' + state.manager.level;
+    if ($('mgr-btn-label')) $('mgr-btn-label').textContent = 'L' + state.manager.level;
     if ($('sp-badge')) {
       $('sp-badge').textContent = sp + ' SP';
       $('sp-badge').className = 'sp-dot' + (sp > 0 ? '' : ' empty');
     }
+    if ($('hud-budget-val') && state.finances) {
+      $('hud-budget-val').textContent = '$' + state.finances.transferBudget.toLocaleString() + 'k';
+    }
+    var bBadge = $('bnav-hub-badge');
+    if (bBadge) {
+      bBadge.hidden = sp <= 0;
+      bBadge.textContent = String(sp);
+    }
     if ($('saves-btn-label')) {
       var slotNum = (activeSlotId || 'slot_1').replace('slot_', '');
-      $('saves-btn-label').textContent = 'Saves (S' + slotNum + ')';
+      $('saves-btn-label').textContent = '💾 Saves (S' + slotNum + ') & Profile';
     }
     updateAudioButton();
   }
@@ -1722,6 +2016,310 @@
     if ($('readiness-counter-note')) {
       $('readiness-counter-note').textContent = blueprint.label + ': ' + blueprint.reason;
     }
+    renderAssistedGuide();
+  }
+
+  /* ========================================================================
+     PHASE 17: ASSISTED MODE GUIDE, DIFFICULTY SELECTOR & AI AUTOPILOT ENGINE
+     ======================================================================== */
+  function updateAssistedAndDifficultyUI() {
+    var assistedOn = state.assistedMode !== false;
+    var diffObj = (M.DIFFICULTIES && M.DIFFICULTIES[state.difficulty]) || { id: 'balanced', name: 'Balanced', desc: '' };
+    if ($('btn-toggle-assisted')) $('btn-toggle-assisted').classList.toggle('active', assistedOn);
+    if ($('assisted-btn-label')) $('assisted-btn-label').textContent = assistedOn ? 'Help: ON' : 'Help: OFF';
+    if ($('difficulty-btn-label')) $('difficulty-btn-label').textContent = 'Difficulty: ' + diffObj.name;
+    document.querySelectorAll('.diff-pill').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.diff === diffObj.id);
+    });
+    if ($('assisted-guide-banner')) $('assisted-guide-banner').hidden = !assistedOn;
+  }
+
+  function renderAssistedGuide() {
+    updateAssistedAndDifficultyUI();
+    var banner = $('assisted-guide-banner');
+    if (!banner || banner.hidden) return;
+
+    var form = M.FORMATIONS[state.formation] || M.FORMATIONS['4-3-3'];
+    var starters = state.roster.filter(function (p) { return p.starter; });
+    var tired = starters.filter(function (p) { return p.fitness < 75; });
+    var outOfPos = starters.filter(function (p) {
+      var sl = form.slots[p.slotIndex];
+      return sl && M.getPositionalFit(p.pos, sl.role, state.manager.perks).pct < 100;
+    });
+    var step1Done = starters.length === 11 && tired.length === 0 && outOfPos.length === 0;
+
+    var opp = currentOpponent();
+    var cf = M.evaluateCounterFit(opp, state.tactics, state.strategy, getCurrentSlotRoles());
+    var step2Done = cf.score >= 70;
+    var mdNum = Math.min(state.matchdayIdx + 1, 10);
+    var cupTie = getActiveUserCupTie();
+
+    if ($('assisted-guide-headline')) {
+      $('assisted-guide-headline').textContent = cupTie
+        ? ('3 Simple Steps to Win the ' + getCupRoundName(state.cup.roundIdx) + ' vs ' + opp.name)
+        : ('3 Simple Steps to Win Matchday ' + mdNum + ' vs ' + opp.name);
+    }
+    var diffObj = M.DIFFICULTIES[state.difficulty] || M.DIFFICULTIES.balanced;
+    if ($('assisted-guide-sub')) {
+      $('assisted-guide-sub').textContent = diffObj.name + ' Mode: ' + diffObj.desc;
+    }
+
+    if ($('astep-1')) $('astep-1').classList.toggle('is-done', step1Done);
+    if ($('astep-1-badge')) $('astep-1-badge').textContent = step1Done ? '✓' : '1';
+    if ($('astep-1-desc')) {
+      $('astep-1-desc').textContent = step1Done
+        ? 'Great! All 11 starters are fresh (≥75% fitness) and in their natural 100% positions.'
+        : ((tired.length ? tired.length + ' tired starter(s) <75% fit. ' : '') + (outOfPos.length ? outOfPos.length + ' out of position. ' : '') + 'Click below to auto-pick your strongest fit XI.');
+    }
+
+    if ($('astep-2')) $('astep-2').classList.toggle('is-done', step2Done);
+    if ($('astep-2-badge')) $('astep-2-badge').textContent = step2Done ? '✓' : '2';
+    if ($('astep-2-desc')) {
+      $('astep-2-desc').textContent = step2Done
+        ? ('Matchup ' + cf.label + ' (' + cf.score + '%) — you are well set up to beat ' + opp.name + '\'s ' + (opp.aiArchetype || opp.identity) + '.')
+        : (opp.name + ' plays ' + (opp.aiArchetype || opp.identity) + ' (weak to ' + (opp.weakestZone || 'counters') + '). Tap Apply Counter-Tactic for a proven game plan.');
+    }
+  }
+
+  function setDifficulty(diffId) {
+    if (!M.DIFFICULTIES || !M.DIFFICULTIES[diffId]) return;
+    M.Audio.playClick();
+    state.difficulty = diffId;
+    saveState();
+    renderAssistedGuide();
+    if (state.appMode === 'autopilot') renderAutopilotHub();
+    showToast('Difficulty: ' + M.DIFFICULTIES[diffId].name);
+  }
+
+  function cycleDifficulty() {
+    var order = ['relaxed', 'balanced', 'hardcore'];
+    var idx = order.indexOf(state.difficulty || 'balanced');
+    setDifficulty(order[(idx + 1) % order.length]);
+  }
+
+  function toggleAssistedMode() {
+    M.Audio.playClick();
+    state.assistedMode = !state.assistedMode;
+    saveState();
+    renderAssistedGuide();
+  }
+
+  function pushAutopilotFeed(msg, tone) {
+    var mdLabel = getActiveUserCupTie() ? ('Cup ' + getCupRoundName(state.cup.roundIdx)) : ('S' + state.season + ' MD' + Math.min(state.matchdayIdx + 1, 10));
+    autopilotFeed.unshift({ tag: mdLabel, msg: msg, tone: tone || 'info' });
+    if (autopilotFeed.length > 40) autopilotFeed.length = 40;
+    renderAutopilotFeed();
+  }
+
+  function renderAutopilotFeed() {
+    var el = $('ap-feed-list');
+    if (!el) return;
+    if (!autopilotFeed.length) {
+      el.innerHTML = '<div class="ap-feed-item">Ready — click <strong>Watch AI Play Live (2D Pitch)</strong> or <strong>AI Sim 1 Matchday</strong> to let the AI Manager run your club.</div>';
+      return;
+    }
+    el.innerHTML = autopilotFeed.map(function (it) {
+      var cls = it.tone === 'win' ? ' ap-win' : it.tone === 'draw' ? ' ap-draw' : it.tone === 'loss' ? ' ap-loss' : '';
+      return '<div class="ap-feed-item' + cls + '"><span class="ap-feed-time">[' + it.tag + ']</span>' + it.msg + '</div>';
+    }).join('');
+  }
+
+  function renderAutopilotHub() {
+    updateTopbar();
+    updateAppModeButtons();
+    updateAssistedAndDifficultyUI();
+    var userClub = M.CLUBS[0];
+    var table = M.computeLeagueTable(state.schedule);
+    var posIdx = table.findIndex(function (r) { return r.isUser; });
+    var userRow = table[posIdx] || { pts: 0, w: 0, d: 0, l: 0 };
+    var opp = currentOpponent();
+    var diffObj = M.DIFFICULTIES[state.difficulty] || M.DIFFICULTIES.balanced;
+
+    if ($('ap-club-crest')) $('ap-club-crest').innerHTML = M.renderClubCrest(userClub, 52);
+    if ($('ap-hero-title')) $('ap-hero-title').textContent = userClub.name + ' · AI Manager Autopilot';
+    if ($('ap-kpi-pos')) $('ap-kpi-pos').textContent = ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts (' + userRow.w + 'W-' + userRow.d + 'D-' + userRow.l + 'L)';
+    if ($('ap-kpi-opp')) $('ap-kpi-opp').textContent = opp.name + ' (' + opp.identity + ')';
+    if ($('ap-kpi-diff')) $('ap-kpi-diff').textContent = diffObj.name;
+
+    if ($('ap-opt-xi')) $('ap-opt-xi').checked = state.autopilotOpts.xi !== false;
+    if ($('ap-opt-tactics')) $('ap-opt-tactics').checked = state.autopilotOpts.tactics !== false;
+    if ($('ap-opt-upgrades')) $('ap-opt-upgrades').checked = state.autopilotOpts.upgrades !== false;
+
+    if ($('ap-league-table')) renderLeagueTable($('ap-league-table'));
+    renderAutopilotFeed();
+
+    var healthEl = $('ap-squad-health');
+    if (healthEl) {
+      var starters = state.roster.filter(function (p) { return p.starter; });
+      var avgFit = starters.length ? Math.round(starters.reduce(function (s, p) { return s + p.fitness; }, 0) / starters.length) : 100;
+      var injured = state.roster.filter(function (p) { return (p.injuredWeeks || 0) > 0; }).length;
+      healthEl.innerHTML =
+        '<span class="readiness-chip is-ok">XI Avg Fitness: ' + avgFit + '%</span>' +
+        '<span class="readiness-chip is-gold">Manager L' + state.manager.level + ' (' + state.manager.skillPoints + ' SP)</span>' +
+        (injured > 0 ? '<span class="readiness-chip">Injured: ' + injured + '</span>' : '<span class="readiness-chip is-ok">0 Injured</span>');
+    }
+  }
+
+  function aiPrepareForMatch() {
+    var opp = currentOpponent();
+    var notes = [];
+    if (state.autopilotOpts.tactics !== false) {
+      var arch = opp.aiArchetype || 'Chameleon Tactician';
+      var bp = M.COUNTER_TACTICS[arch] || M.COUNTER_TACTICS['Chameleon Tactician'];
+      state.formation = bp.formation;
+      state.tactics = Object.assign({}, bp.tactics);
+      state.strategy = Object.assign({}, bp.strategy);
+      notes.push('applied ' + bp.label + ' (' + bp.formation + ')');
+    }
+    if (state.autopilotOpts.xi !== false) {
+      M.pickBestFitXI(state.roster, state.formation, state.manager.perks);
+      notes.push('selected freshest natural XI');
+    }
+    saveState();
+    if (notes.length) pushAutopilotFeed('AI Manager ' + notes.join(' & ') + ' vs ' + opp.name + '.', 'info');
+  }
+
+  function aiAutoPickUpgrades() {
+    if (state.autopilotOpts.upgrades === false) return [];
+    var picked = [];
+    if (lastProgression && Array.isArray(lastProgression.results)) {
+      lastProgression.results.forEach(function (r) {
+        if (!r.leveledUp || r.choicePicked || !r.choices || !r.choices.length) return;
+        var p = state.roster.find(function (x) { return x.id === r.id; });
+        if (!p) return;
+        var choice = r.choices.find(function (c) { return c.kind === 'trait'; }) || r.choices[0];
+        if (choice.kind === 'trait') {
+          if (!Array.isArray(p.traits)) p.traits = [];
+          if (p.traits.indexOf(choice.traitId) === -1) p.traits.push(choice.traitId);
+        } else if (choice.kind === 'attr' && choice.attr) {
+          p[choice.attr] = Math.min(99, (p[choice.attr] || 70) + 1);
+        }
+        r.choicePicked = choice.label;
+        picked.push(p.name + ' → ' + choice.label);
+      });
+    }
+    // Spend any available Manager SP on best unlocked branch perk
+    while (state.manager && state.manager.skillPoints > 0) {
+      var bought = false;
+      M.MANAGER_BRANCHES.forEach(function (br) {
+        br.perks.forEach(function (pk) {
+          if (bought || state.manager.skillPoints < pk.cost) return;
+          if (state.manager.perks.indexOf(pk.id) !== -1) return;
+          if (pk.requires && state.manager.perks.indexOf(pk.requires) === -1) return;
+          state.manager.perks.push(pk.id);
+          state.manager.skillPoints -= pk.cost;
+          picked.push('Manager Perk: ' + pk.name);
+          bought = true;
+        });
+      });
+      if (!bought) break;
+    }
+    if (picked.length) {
+      saveState();
+      pushAutopilotFeed('AI Upgrades: ' + picked.slice(0, 4).join(' · ') + (picked.length > 4 ? ' (+' + (picked.length - 4) + ' more)' : ''), 'info');
+    }
+    return picked;
+  }
+
+  function aiLiveAutoSubstitute(thresh, labelPrefix) {
+    if (!engine || engine.finished || engine.subsUsed >= engine.maxSubs) return false;
+    var tired = engine.homeOnPitch.filter(function (p) {
+      if (p.pos === 'GK' || p.slotIndex === 0) return false;
+      return p.injured || (engine.minute >= 52 && p.fitness < thresh);
+    }).sort(function (a, b) { return (a.injured ? -100 : a.fitness) - (b.injured ? -100 : b.fitness); });
+    if (!tired.length || !engine.homeBench.length) return false;
+    var outP = tired[0];
+    var slotRole = engine.getSlotForPlayer(outP, 'home').role;
+    var cands = engine.homeBench.filter(function (b) {
+      return !b.injured && (b.injuredWeeks || 0) === 0 && M.getPositionalFit(b.pos, slotRole, state.manager.perks).mult >= 0.85;
+    }).sort(function (a, b) { return b.fitness - a.fitness; });
+    if (!cands.length) return false;
+    var r = engine.makeSubstitution(outP.id, cands[0].id);
+    if (r && r.ok) {
+      var note = labelPrefix + ': Subbed ' + outP.name + ' (' + (outP.injured ? 'INJ' : Math.round(outP.fitness) + '%') + ') → ' + cands[0].name + ' (' + Math.round(cands[0].fitness) + '%).';
+      engine.addLog(engine.minute, note, 'sub');
+      if (aiLiveAutopilot) {
+        if ($('ap-live-status')) $('ap-live-status').textContent = engine.minute + '\' · ' + note;
+        pushAutopilotFeed(engine.minute + '\' ' + note, 'info');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function startAiWatchLiveMatch() {
+    M.Audio.playClick();
+    aiPrepareForMatch();
+    aiLiveAutopilot = true;
+    state.matchMode = 'touchline';
+    simSpeed = 2;
+    document.querySelectorAll('.speed-btn').forEach(function (b) { b.classList.toggle('active', Number(b.dataset.speed) === 2); });
+    startMatch();
+  }
+
+  function runAiSimOneMatchday() {
+    M.Audio.playClick();
+    if (state.preseason) {
+      startNextSeasonFromPreSeason();
+    }
+    aiPrepareForMatch();
+    var opp = currentOpponent();
+    engine = createCurrentMatchEngine(true);
+    engine.simulateHeadless();
+    var shootoutRes = null;
+    if (engine.isCupMatch && engine.score.home === engine.score.away) {
+      var hPen = 4 + (Math.random() < 0.5 ? 1 : 0);
+      var aPen = hPen === 5 ? 3 : 5;
+      shootoutRes = { penHome: hPen, penAway: aPen, winner: hPen > aPen ? 'home' : 'away' };
+    }
+    var hG = engine.score.home, aG = engine.score.away;
+    var tone = hG > aG ? 'win' : hG === aG ? 'draw' : 'loss';
+    var resWord = hG > aG ? 'WIN' : hG === aG ? 'DRAW' : 'LOSS';
+    openPostMatch(shootoutRes);
+    aiAutoPickUpgrades();
+    pushAutopilotFeed(
+      '<strong>' + resWord + ' ' + hG + '–' + aG + '</strong> vs ' + opp.name +
+      ' (xG ' + engine.stats.xg.home.toFixed(2) + '–' + engine.stats.xg.away.toFixed(2) + ').',
+      tone
+    );
+    proceedToNextMatchday();
+    if (!state.preseason) {
+      renderAutopilotHub();
+      showScreen('autopilot');
+    }
+  }
+
+  function runAiSimSeason() {
+    M.Audio.playClick();
+    if (state.preseason) startNextSeasonFromPreSeason();
+    var w = 0, d = 0, l = 0, count = 0;
+    for (var guard = 0; guard < 16; guard++) {
+      aiPrepareForMatch();
+      var opp = currentOpponent();
+      engine = createCurrentMatchEngine(true);
+      engine.simulateHeadless();
+      var shootoutRes = null;
+      if (engine.isCupMatch && engine.score.home === engine.score.away) {
+        var hPen = 4 + (Math.random() < 0.5 ? 1 : 0);
+        var aPen = hPen === 5 ? 3 : 5;
+        shootoutRes = { penHome: hPen, penAway: aPen, winner: hPen > aPen ? 'home' : 'away' };
+      }
+      var hG = engine.score.home, aG = engine.score.away;
+      var tone = hG > aG ? 'win' : hG === aG ? 'draw' : 'loss';
+      if (hG > aG) w++; else if (hG === aG) d++; else l++;
+      count++;
+      openPostMatch(shootoutRes);
+      aiAutoPickUpgrades();
+      pushAutopilotFeed('<strong>' + (hG > aG ? 'WIN' : hG === aG ? 'DRAW' : 'LOSS') + ' ' + hG + '–' + aG + '</strong> vs ' + opp.name + '.', tone);
+      var wasCup = engine.isCupMatch;
+      if (!wasCup && state.matchdayIdx >= 9) {
+        enterPreSeasonWindow();
+        break;
+      }
+      proceedToNextMatchday();
+      if (state.preseason) break;
+    }
+    pushAutopilotFeed('AI Season Run Complete: ' + count + ' matches (' + w + 'W–' + d + 'D–' + l + 'L).', w >= l ? 'win' : 'draw');
   }
 
   function applyCounterTactic() {
@@ -1735,6 +2333,7 @@
     autoPickBestXI();
     saveState();
     renderPrematch();
+    showToast('Applied ' + bp.label + ' (' + bp.formation + ')');
   }
 
   /* ========================================================================
@@ -1830,22 +2429,45 @@
   /* ========================================================================
      PHASE 6B: MINIMALIST RPG PLAYER PROFILE MODAL (8-Axis Radar)
      ======================================================================== */
-  function openPlayerProfile(playerId) {
-    var p = state.roster.find(function (x) { return x.id === playerId; });
+  function openPlayerProfile(playerOrId) {
+    var isObj = typeof playerOrId === 'object' && playerOrId !== null;
+    var p = isObj ? playerOrId : (state.roster.find(function (x) { return x.id === playerOrId; }) || (state.worldPlayers || []).find(function (x) { return x.id === playerOrId; }));
     if (!p) return;
+    var isExternal = !state.roster.some(function (x) { return x.id === p.id; });
     M.Audio.playClick();
     var c = p.career || { apps: 0, minutes: 0, goals: 0, assists: 0, keyPasses: 0, tackles: 0, avgRating: 0, formLast5: [], injuryHistory: [] };
 
-    $('profile-role-eyebrow').textContent = p.pos + ' · ' + p.role + ' · ' + (p.squadRole || 'Rotation');
-    $('profile-player-name').textContent = '#' + p.number + ' ' + p.name;
-    $('profile-sub-meta').textContent = 'Lvl ' + p.level + ' · ' + (p.contractType || 'Permanent') + ' · $' + (p.wage || 3) + 'k/wk · Morale ' + (p.morale || 80);
-    $('profile-lvl-label').textContent = 'Level ' + p.level;
-    $('profile-xp-label').textContent = p.xp + ' / ' + p.xpToNext + ' XP';
-    $('profile-xp-bar').style.width = Math.min(100, Math.round((p.xp / p.xpToNext) * 100)) + '%';
+    $('profile-role-eyebrow').textContent = p.pos + ' · ' + p.role + (isExternal ? (' · ' + (p.clubName || 'Club') + ' (' + (p.leagueName || 'World') + ')') : (' · ' + (p.squadRole || 'Rotation')));
+    $('profile-player-name').textContent = '#' + (p.number || 9) + ' ' + p.name + (p.nationality ? (' (' + p.nationality + ')') : '');
+    $('profile-sub-meta').textContent = 'Lvl ' + (p.level || 2) + ' · ' + (p.age || 24) + 'y · Val $' + (p.value || M.computePlayerValue(p)) + 'k · $' + (p.wage || M.computePlayerWage(p)) + 'k/wk';
+    $('profile-lvl-label').textContent = 'Level ' + (p.level || 2) + ' · ' + M.computePlayerOverall(p) + ' OVR';
+    $('profile-xp-label').textContent = (p.xp || 0) + ' / ' + (p.xpToNext || 100) + ' XP';
+    $('profile-xp-bar').style.width = Math.min(100, Math.round(((p.xp || 0) / Math.max(1, p.xpToNext || 100)) * 100)) + '%';
 
     var club = M.CLUBS[0];
-    M.drawPlayerPortrait($('profile-kit-canvas'), p, { primary: club.primary, secondary: club.secondary, pattern: club.pattern });
+    var kit = isExternal
+      ? { primary: p.kitPrimary || '#6366F1', secondary: p.kitSecondary || '#1E1B4B', pattern: 'solid' }
+      : { primary: club.primary, secondary: club.secondary, pattern: club.pattern };
+    M.drawPlayerPortrait($('profile-kit-canvas'), p, kit);
     M.renderPlayerRadar($('profile-radar-canvas'), p);
+
+    var recBar = $('profile-recruit-bar');
+    if (recBar) {
+      if (isExternal) {
+        var fee = p.value || M.computePlayerValue(p);
+        recBar.hidden = false;
+        recBar.innerHTML =
+          '<span class="player-role">' + (p.scouted === false ? 'Unscouted international target' : 'Full scout report available') + '</span>' +
+          '<div style="display:flex;gap:6px">' +
+            (p.scouted === false ? '<button type="button" class="btn btn-tactile btn-sm" id="btn-prof-scout">Scout (1 Report)</button>' : '') +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-prof-recruit">Recruit ($' + fee + 'k)</button>' +
+          '</div>';
+        if ($('btn-prof-scout')) $('btn-prof-scout').addEventListener('click', function () { scoutWorldPlayer(p.id); openPlayerProfile(p); });
+        if ($('btn-prof-recruit')) $('btn-prof-recruit').addEventListener('click', function () { recruitWorldPlayer(p.id); });
+      } else {
+        recBar.hidden = true;
+      }
+    }
 
     $('profile-ledger').innerHTML =
       '<div class="ledger-box"><span class="ledger-val">' + c.apps + '</span><span class="ledger-lbl">Apps</span></div>' +
@@ -1917,11 +2539,365 @@
   /* ========================================================================
      PHASE 8C: SEASON ANALYTICS & PROGRESSION PLOT MAKER
      ======================================================================== */
+  function switchAnalyticsTab(tabName) {
+    activeAnalyticsTab = (tabName === 'plots' || tabName === 'history') ? tabName : 'summary';
+    ['summary', 'history', 'plots'].forEach(function (k) {
+      var btn = $('btn-antab-' + k);
+      var pane = $('an-pane-' + k);
+      if (btn) btn.classList.toggle('active', activeAnalyticsTab === k);
+      if (pane) {
+        pane.classList.toggle('active', activeAnalyticsTab === k);
+        pane.hidden = activeAnalyticsTab !== k;
+      }
+    });
+    if (activeAnalyticsTab === 'plots') renderAnalyticsUI();
+    else if (activeAnalyticsTab === 'history') renderPastSeasonsArchive();
+  }
+
+  function buildLiveSeasonArchiveSnapshot() {
+    var table = M.computeLeagueTable(state.schedule);
+    var cupChampClub = (state.cup && state.cup.champion) ? M.getClubById(state.cup.champion) : null;
+    var players = state.roster.map(function (p) {
+      var ss = p.seasonStats || M.createEmptySeasonStats();
+      return {
+        id: p.id, name: p.name, pos: p.pos,
+        level: p.level || 1, ovr: M.computePlayerOverall(p),
+        apps: ss.apps || 0, minutes: ss.minutes || 0,
+        goals: ss.goals || 0, assists: ss.assists || 0,
+        tackles: ss.tackles || 0, keyPasses: ss.keyPasses || 0,
+        cleanSheets: ss.cleanSheets || 0, avgRating: ss.avgRating || 0
+      };
+    });
+    return {
+      season: state.season,
+      isLive: true,
+      table: table,
+      cupResult: getUserCupResultLabel(),
+      cupChampionName: cupChampClub ? cupChampClub.name : 'In Progress',
+      awards: null,
+      playerStats: players
+    };
+  }
+
+  function renderPastSeasonsArchive() {
+    var pillsEl = $('hist-year-pills');
+    if (!pillsEl) return;
+
+    var hof = state.hallOfFame || M.createInitialHallOfFame();
+    var archives = Array.isArray(hof.seasonArchives) ? hof.seasonArchives.slice() : [];
+    // Include any older completed seasons from hof.seasons if missing a full archive object
+    (hof.seasons || []).forEach(function (sRow) {
+      if (!archives.some(function (a) { return a.season === sRow.season; })) {
+        archives.push({
+          season: sRow.season,
+          table: [{ id: M.USER_CLUB_ID, name: M.CLUBS[0].name, isUser: true, mp: 10, w: sRow.w || 0, d: sRow.d || 0, l: sRow.l || 0, gf: sRow.gf || 0, ga: sRow.ga || 0, gd: (sRow.gf || 0) - (sRow.ga || 0), pts: sRow.pts || 0 }],
+          cupResult: sRow.cupResult || '—',
+          cupChampionName: sRow.cupResult || '—',
+          awards: null,
+          playerStats: []
+        });
+      }
+    });
+    archives.sort(function (a, b) { return b.season - a.season; });
+
+    // Append current live season if not already archived
+    if (!archives.some(function (a) { return a.season === state.season; })) {
+      archives.unshift(buildLiveSeasonArchiveSnapshot());
+    }
+
+    // Default to most recent PAST completed season if one exists, otherwise current season
+    if (selectedArchiveSeason === null || !archives.some(function (a) { return a.season === selectedArchiveSeason; })) {
+      var pastOne = archives.find(function (a) { return !a.isLive; });
+      selectedArchiveSeason = pastOne ? pastOne.season : archives[0].season;
+    }
+
+    pillsEl.innerHTML = '';
+    archives.forEach(function (arch) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-pill' + (arch.season === selectedArchiveSeason ? ' active' : '');
+      btn.textContent = 'Season ' + arch.season + (arch.isLive ? ' (Live)' : '');
+      btn.addEventListener('click', function () {
+        M.Audio.playClick();
+        selectedArchiveSeason = arch.season;
+        renderPastSeasonsArchive();
+      });
+      pillsEl.appendChild(btn);
+    });
+
+    var cur = archives.find(function (a) { return a.season === selectedArchiveSeason; }) || archives[0];
+    var champ = (cur.table && cur.table[0]) ? cur.table[0].name : '—';
+    var aw = cur.awards || {};
+    var bannerEl = $('hist-banner');
+    if (bannerEl) {
+      bannerEl.innerHTML =
+        '<span class="award-pill">🏆 ' + (cur.isLive ? 'Current Leader: ' : 'Champion: ') + champ + '</span>' +
+        '<span class="award-pill">🥇 Cup: ' + (cur.cupChampionName || cur.cupResult || '—') + '</span>' +
+        (aw.goldenBoot ? '<span class="award-pill">⚽ Golden Boot: ' + aw.goldenBoot.name + ' (' + aw.goldenBoot.goals + 'G)</span>' : '') +
+        (aw.playmaker ? '<span class="award-pill">🎯 Playmaker: ' + aw.playmaker.name + ' (' + aw.playmaker.assists + 'A)</span>' : '') +
+        (aw.goldenGlove ? '<span class="award-pill">🧤 Golden Glove: ' + aw.goldenGlove.name + ' (' + aw.goldenGlove.cleanSheets + ' CS)</span>' : '');
+    }
+
+    // 1. All 6 Clubs Standings Table
+    var tTbl = $('hist-teams-table');
+    if (tTbl) {
+      var tRows = (cur.table || []).map(function (r, idx) {
+        var club = M.getClubById(r.id);
+        var crest = club ? M.renderClubCrest(club, 20) : '';
+        var gd = typeof r.gd === 'number' ? r.gd : ((r.gf || 0) - (r.ga || 0));
+        return '<tr' + (r.isUser ? ' class="user-club-row"' : '') + '>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><span class="club-cell-inline">' + crest + '<span>' + r.name + '</span></span></td>' +
+          '<td>' + (r.mp || 0) + '</td><td>' + (r.w || 0) + '</td><td>' + (r.d || 0) + '</td><td>' + (r.l || 0) + '</td>' +
+          '<td>' + (r.gf || 0) + '</td><td>' + (r.ga || 0) + '</td><td>' + (gd >= 0 ? '+' + gd : gd) + '</td>' +
+          '<td class="pts-cell">' + (r.pts || 0) + '</td></tr>';
+      }).join('');
+      tTbl.innerHTML = '<thead><tr><th>#</th><th>Club</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th></tr></thead><tbody>' + tRows + '</tbody>';
+    }
+
+    // 2. Full Squad Player Stats Table for that Year
+    var pTbl = $('hist-players-table');
+    if (pTbl) {
+      var sortBy = $('hist-player-sort') ? $('hist-player-sort').value : 'rating';
+      var list = (cur.playerStats || []).slice();
+      if (activeHistPos !== 'ALL') {
+        list = list.filter(function (p) { return p.pos === activeHistPos; });
+      }
+      list.sort(function (a, b) {
+        if (sortBy === 'goals') return (b.goals || 0) - (a.goals || 0) || (b.avgRating || 0) - (a.avgRating || 0);
+        if (sortBy === 'assists') return (b.assists || 0) - (a.assists || 0) || (b.avgRating || 0) - (a.avgRating || 0);
+        if (sortBy === 'minutes') return (b.minutes || 0) - (a.minutes || 0) || (b.avgRating || 0) - (a.avgRating || 0);
+        return (b.avgRating || 0) - (a.avgRating || 0) || (b.goals || 0) - (a.goals || 0);
+      });
+
+      var pRows = list.length
+        ? list.map(function (p) {
+            var inSquad = state.roster.some(function (x) { return x.id === p.id; });
+            var nameHtml = inSquad
+              ? '<button type="button" class="hist-player-link" data-hpid="' + p.id + '">' + p.name + '</button>'
+              : p.name;
+            return '<tr>' +
+              '<td><span class="pos-tag pos-' + p.pos + '">' + p.pos + '</span></td>' +
+              '<td>' + nameHtml + '</td>' +
+              '<td>' + (p.apps || 0) + '</td>' +
+              '<td>' + (p.minutes || 0) + '\'</td>' +
+              '<td><strong>' + (p.goals || 0) + '</strong></td>' +
+              '<td>' + (p.assists || 0) + '</td>' +
+              '<td>' + (p.tackles != null ? p.tackles : '—') + '</td>' +
+              '<td>' + (p.keyPasses != null ? p.keyPasses : '—') + '</td>' +
+              '<td>' + (p.cleanSheets != null ? p.cleanSheets : '—') + '</td>' +
+              '<td class="pts-cell">' + (p.avgRating ? p.avgRating.toFixed(1) : '—') + '</td>' +
+              '</tr>';
+          }).join('')
+        : '<tr><td colspan="10" style="text-align:center;color:var(--slate-500)">No player appearances recorded for this filter.</td></tr>';
+
+      pTbl.innerHTML = '<thead><tr><th>Pos</th><th>Player</th><th>Apps</th><th>Min</th><th>G</th><th>A</th><th>TKL</th><th>KP</th><th>CS</th><th>Rat</th></tr></thead><tbody>' + pRows + '</tbody>';
+      pTbl.querySelectorAll('[data-hpid]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openPlayerProfile(btn.dataset.hpid);
+        });
+      });
+    }
+
+    // 3. Team of the Season (if archived)
+    var totsSec = $('hist-tots-section');
+    var totsGrid = $('hist-tots-grid');
+    if (totsSec && totsGrid) {
+      if (aw.teamOfSeason && aw.teamOfSeason.length) {
+        totsSec.hidden = false;
+        totsGrid.innerHTML = aw.teamOfSeason.map(function (p) {
+          return '<div class="tots-chip' + (p.isUser ? ' is-user' : '') + '">' +
+            '<span><span class="pos-tag pos-' + p.pos + '">' + p.pos + '</span> ' + p.name + ' <small style="opacity:0.7">(' + (p.clubName || '') + ')</small></span>' +
+            '<strong>' + p.avgRating.toFixed(1) + '</strong></div>';
+        }).join('');
+      } else {
+        totsSec.hidden = true;
+      }
+    }
+  }
+
+  function renderAiAnalyticsSummary(snaps) {
+    var kpiEl = $('ai-summary-kpis');
+    if (!kpiEl) return;
+
+    var table = M.computeLeagueTable(state.schedule);
+    var posIdx = table.findIndex(function (r) { return r.isUser; });
+    var userRow = table[posIdx] || { w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+    var opp = currentOpponent();
+    var arch = opp ? (opp.aiArchetype || opp.identity) : 'Balanced';
+    var bp = M.COUNTER_TACTICS[arch] || M.COUNTER_TACTICS['Chameleon Tactician'];
+
+    // Next Matchup Game Plan (always available, even before MD1!)
+    if ($('ai-next-opp-eyebrow')) {
+      $('ai-next-opp-eyebrow').textContent = 'Upcoming Matchup · vs ' + (opp ? opp.name : 'Next Rival') + ' (' + arch + ')';
+    }
+    if ($('ai-next-plan-title')) {
+      $('ai-next-plan-title').textContent = bp.label + ' (' + bp.formation + ')';
+    }
+    if ($('ai-next-plan-desc')) {
+      $('ai-next-plan-desc').textContent =
+        bp.reason + ' Target weak zone: ' + (opp && opp.weakestZone ? opp.weakestZone : 'space behind the press') +
+        '. Recommended sliders: Mentality ' + bp.tactics.mentality + ', Pressing ' + bp.tactics.pressing +
+        ', Tempo ' + bp.tactics.tempo + ', Line ' + bp.tactics.defensiveLine + '.';
+    }
+
+    var n = snaps.length;
+    var totGF = 0, totGA = 0, totXgF = 0, totXgA = 0, totPoss = 0, totPress = 0, wins = 0, draws = 0, losses = 0, cleanSheets = 0;
+    snaps.forEach(function (s) {
+      totGF += s.goalsFor || 0;
+      totGA += s.goalsAgainst || 0;
+      totXgF += s.xGFor || 0;
+      totXgA += s.xGAgainst || 0;
+      totPoss += s.possession || 50;
+      totPress += s.pressing || 55;
+      if ((s.goalsFor || 0) > (s.goalsAgainst || 0)) wins++;
+      else if ((s.goalsFor || 0) === (s.goalsAgainst || 0)) draws++;
+      else losses++;
+      if ((s.goalsAgainst || 0) === 0) cleanSheets++;
+    });
+
+    var xgDiff = Number((totGF - totXgF).toFixed(2));
+    var defDiff = Number((totXgA - totGA).toFixed(2));
+    var avgPoss = n ? Math.round(totPoss / n) : 50;
+    var avgPress = n ? Math.round(totPress / n) : state.tactics.pressing;
+    var avgFit = Math.round(state.roster.filter(function (p) { return p.starter; }).reduce(function (s, p) { return s + p.fitness; }, 0) / Math.max(1, state.roster.filter(function (p) { return p.starter; }).length));
+
+    kpiEl.innerHTML =
+      '<div class="ai-kpi-box"><span class="ai-kpi-label">Record &amp; Rank</span><span class="ai-kpi-val">' + (n ? (wins + 'W-' + draws + 'D-' + losses + 'L') : '0–0–0') + '</span><span class="ai-kpi-sub">' + ordinal(posIdx + 1) + ' · ' + userRow.pts + ' pts</span></div>' +
+      '<div class="ai-kpi-box"><span class="ai-kpi-label">Finishing vs xG</span><span class="ai-kpi-val">' + (n ? ((xgDiff >= 0 ? '+' : '') + xgDiff.toFixed(1)) : '—') + '</span><span class="ai-kpi-sub">' + totGF + ' G vs ' + totXgF.toFixed(1) + ' xG</span></div>' +
+      '<div class="ai-kpi-box"><span class="ai-kpi-label">Defense &amp; CS</span><span class="ai-kpi-val">' + (n ? (totGA + ' GA · ' + cleanSheets + ' CS') : '—') + '</span><span class="ai-kpi-sub">' + totXgA.toFixed(1) + ' xGA allowed</span></div>' +
+      '<div class="ai-kpi-box"><span class="ai-kpi-label">Control &amp; Load</span><span class="ai-kpi-val">' + avgPoss + '% Poss</span><span class="ai-kpi-sub">Press ' + avgPress + ' · XI Fit ' + avgFit + '%</span></div>';
+
+    // Latest Match AI Debrief
+    var verdictEl = $('ai-debrief-verdict');
+    var debriefEl = $('ai-debrief-text');
+    if (!n) {
+      verdictEl.className = 'ai-verdict-pill is-warn';
+      verdictEl.textContent = 'Pre-Season / MD1';
+      debriefEl.textContent = 'No completed matches in this filter yet. Kick off Matchday 1 or run AI Autopilot to generate match-by-match tactical intelligence and finishing diagnostics.';
+    } else {
+      var last = snaps[snaps.length - 1];
+      var won = last.goalsFor > last.goalsAgainst;
+      var drew = last.goalsFor === last.goalsAgainst;
+      var xgEdge = Number(((last.xGFor || 0) - (last.xGAgainst || 0)).toFixed(2));
+      var verdict = won
+        ? (xgEdge >= 0.4 ? 'Dominant Win' : 'Clinical Victory')
+        : drew
+        ? (xgEdge >= 0.5 ? 'Unlucky Draw' : 'Hard-Fought Draw')
+        : (xgEdge >= 0.2 ? 'Harsh Defeat' : 'Tactically Outplayed');
+      verdictEl.className = 'ai-verdict-pill' + (won ? '' : drew ? ' is-warn' : ' is-loss');
+      verdictEl.textContent = verdict + ' · ' + last.goalsFor + '–' + last.goalsAgainst;
+
+      // Find top rated player in last match
+      var mvpStr = '';
+      if (last.playerRatings) {
+        var bestId = null, bestRat = -1;
+        Object.keys(last.playerRatings).forEach(function (pid) {
+          if (last.playerRatings[pid].rating > bestRat) { bestRat = last.playerRatings[pid].rating; bestId = pid; }
+        });
+        var bestP = bestId && state.roster.find(function (x) { return x.id === bestId; });
+        if (bestP) mvpStr = ' Standout performer: ' + bestP.name + ' (' + bestRat.toFixed(1) + ' rating).';
+      }
+      var oppLabel = last.oppName ? (' against ' + last.oppName) : '';
+      debriefEl.textContent =
+        'In S' + (last.season || state.season) + ' MD' + last.matchday + oppLabel + ', ' + M.CLUBS[0].name +
+        ' finished ' + last.goalsFor + '–' + last.goalsAgainst + ' with ' + last.possession + '% possession and an xG battle of ' +
+        (last.xGFor || 0).toFixed(2) + ' to ' + (last.xGAgainst || 0).toFixed(2) + '. ' +
+        (xgEdge >= 0.4
+          ? 'Your shape consistently created higher-quality chances in the final third.'
+          : xgEdge <= -0.4
+          ? 'The opponent generated cleaner box entries — tightening your defensive line or adding an Anchor MID will steady transitions.'
+          : 'Margins were tight; composure and set-piece execution proved decisive.') + mvpStr;
+    }
+
+    // 3 Strategic Diagnosis Cards
+    var stratGrid = $('ai-strategy-grid');
+    if (stratGrid) {
+      var attTag = !n ? 'Baseline' : xgDiff >= 0.8 ? 'Clinical' : xgDiff <= -0.8 ? 'Underperforming' : 'On Par';
+      var attBody = !n
+        ? 'Your starting front line averages strong finishing. Pair an Inside FWD with positive mentality to overload the box.'
+        : xgDiff >= 0.8
+        ? 'Scoring +' + xgDiff.toFixed(1) + ' goals above expected (' + totGF + 'G on ' + totXgF.toFixed(1) + ' xG). Keep feeding your Clinical forwards with controlled tempo.'
+        : xgDiff <= -0.8
+        ? 'Generating ' + totXgF.toFixed(1) + ' xG but converting ' + totGF + ' goals. Lower Tempo slightly for calmer box composure or prioritize Finishing/Clinical level-ups.'
+        : 'Attack is converting right in line with chance quality (' + totGF + 'G vs ' + totXgF.toFixed(1) + ' xG). Use Wing Focus or Cutback set-pieces to boost xG per match.';
+
+      var defTag = !n ? 'Balanced' : defDiff >= 0.6 ? 'Resilient' : defDiff <= -0.6 ? 'Exposed' : 'Steady';
+      var defBody = !n
+        ? 'Keep your back four at ≥75% fitness and use an Anchor MID against vertical counter-attacking sides.'
+        : defDiff >= 0.6
+        ? 'Conceding ' + defDiff.toFixed(1) + ' fewer goals than xGA (' + cleanSheets + ' clean sheets). Your keeper and defensive spacing are shielding the box effectively.'
+        : defDiff <= -0.6
+        ? 'Conceding more than expected (' + totGA + ' GA on ' + totXgA.toFixed(1) + ' xGA). Drop Defensive Line by 10–15 against fast wingers and mark the Danger Man tightly.'
+        : 'Defensive shape is holding steady (' + (totGA / Math.max(1, n)).toFixed(1) + ' GA/match). Watch late-game fatigue after 65\' to prevent transition lapses.';
+
+      var loadTag = avgFit >= 84 ? 'Fresh' : avgFit >= 72 ? 'Manageable' : 'Fatigue Risk';
+      var loadBody = avgFit < 72
+        ? 'Starting XI fitness is down to ' + avgFit + '%. Rotate tired starters (<75%) and dial Pressing below 60 to avoid red-zone (<55%) injuries.'
+        : avgPress >= 72
+        ? 'High pressing average (' + avgPress + ') creates turnovers but taxes stamina. Use Assisted Auto-Subs or Pace Yourselves at half-time when protecting leads.'
+        : 'Squad load is well balanced (XI avg ' + avgFit + '% fit, avg Press ' + avgPress + '). You have the energy to press aggressively against possession rivals.';
+
+      stratGrid.innerHTML =
+        '<div class="ai-strat-card"><div class="ai-strat-head"><span>Attacking Efficiency</span><span class="ai-strat-tag">' + attTag + '</span></div><p class="ai-strat-body">' + attBody + '</p></div>' +
+        '<div class="ai-strat-card"><div class="ai-strat-head"><span>Defensive Structure</span><span class="ai-strat-tag">' + defTag + '</span></div><p class="ai-strat-body">' + defBody + '</p></div>' +
+        '<div class="ai-strat-card"><div class="ai-strat-head"><span>Pressing &amp; Stamina</span><span class="ai-strat-tag">' + loadTag + '</span></div><p class="ai-strat-body">' + loadBody + '</p></div>';
+    }
+
+    // Recent Match Verdicts Ledger
+    var recEl = $('ai-recent-list');
+    if (recEl) {
+      var recent = snaps.slice(-5).reverse();
+      recEl.innerHTML = recent.length
+        ? recent.map(function (s) {
+            var res = s.goalsFor > s.goalsAgainst ? 'W' : s.goalsFor === s.goalsAgainst ? 'D' : 'L';
+            var cls = res === 'W' ? 'res-w' : res === 'D' ? 'res-d' : 'res-l';
+            return '<div class="ai-recent-row">' +
+              '<span><strong>S' + (s.season || 1) + ' MD' + s.matchday + '</strong>' + (s.oppName ? (' vs ' + s.oppName) : '') + '</span>' +
+              '<span>xG ' + (s.xGFor || 0).toFixed(1) + '–' + (s.xGAgainst || 0).toFixed(1) + '</span>' +
+              '<span class="batch-res-pill ' + cls + '">' + res + ' ' + s.goalsFor + '–' + s.goalsAgainst + '</span>' +
+              '</div>';
+          }).join('')
+        : '<div class="player-role">Recent match verdicts will appear here after Matchday 1.</div>';
+    }
+
+    // Squad Form & Fatigue Watch
+    var watchEl = $('ai-watch-list');
+    if (watchEl) {
+      var byRat = state.roster.filter(function (p) { return p.career && p.career.apps > 0; })
+        .sort(function (a, b) { return (b.career.avgRating || 0) - (a.career.avgRating || 0); });
+      var topScorer = state.roster.slice().sort(function (a, b) {
+        return ((b.seasonStats && b.seasonStats.goals) || 0) - ((a.seasonStats && a.seasonStats.goals) || 0);
+      })[0];
+      var tiredXI = state.roster.filter(function (p) { return p.starter && p.fitness < 75; });
+      var injured = state.roster.filter(function (p) { return (p.injuredWeeks || 0) > 0; });
+
+      var items = [];
+      if (byRat[0]) {
+        items.push('<div class="ai-watch-chip"><strong>★ Top Form:</strong> ' + byRat[0].name + ' (' + byRat[0].pos + ') — ' + byRat[0].career.avgRating.toFixed(1) + ' avg rating across ' + byRat[0].career.apps + ' apps.</div>');
+      }
+      if (topScorer && topScorer.seasonStats && topScorer.seasonStats.goals > 0) {
+        items.push('<div class="ai-watch-chip"><strong>⚽ Top Scorer:</strong> ' + topScorer.name + ' — ' + topScorer.seasonStats.goals + 'G / ' + (topScorer.seasonStats.assists || 0) + 'A this season.</div>');
+      }
+      if (tiredXI.length) {
+        items.push('<div class="ai-watch-chip is-risk"><strong>⚠ Fatigue Alert:</strong> ' + tiredXI.map(function (p) { return p.name + ' (' + Math.round(p.fitness) + '%)'; }).slice(0, 3).join(', ') + ' — rotate before kickoff.</div>');
+      }
+      if (injured.length) {
+        items.push('<div class="ai-watch-chip is-risk"><strong>✚ Injury Room:</strong> ' + injured.map(function (p) { return p.name + ' (' + p.injuredWeeks + 'w)'; }).join(', ') + '.</div>');
+      }
+      if (!items.length) {
+        items.push('<div class="ai-watch-chip"><strong>✓ Squad Ready:</strong> All 11 starters are fresh (≥75% fitness) with zero injuries.</div>');
+      }
+      watchEl.innerHTML = items.join('');
+    }
+  }
+
   function openAnalyticsModal() {
     M.Audio.playClick();
     if (!analyticsSelectedPlayers.length) {
       analyticsSelectedPlayers = state.roster.slice(0, 3).map(function (p) { return p.id; });
     }
+    switchAnalyticsTab(activeAnalyticsTab || 'summary');
     renderAnalyticsUI();
     $('analytics-modal').hidden = false;
   }
@@ -1972,6 +2948,7 @@
     var snaps = seasonFilter === 'all'
       ? allSnaps
       : allSnaps.filter(function (s) { return String(s.season || 1) === String(seasonFilter); });
+    renderAiAnalyticsSummary(snaps);
     var series = [];
     var invertY = yAxis === 'leaguePos';
 
@@ -2410,6 +3387,7 @@
       state.roster, opp, state.tactics, state.formation, getCurrentSlotRoles(), state.manager.perks,
       {
         weatherId: state.currentWeather,
+        difficulty: state.difficulty || 'balanced',
         setPiece: state.setPiece,
         chemistryMap: state.chemistry,
         strategy: state.strategy,
@@ -2654,6 +3632,10 @@
     $('halftime-overlay').hidden = true;
     $('shootout-overlay').hidden = true;
     $('pause-banner').hidden = true;
+    if ($('autopilot-live-banner')) $('autopilot-live-banner').hidden = !aiLiveAutopilot;
+    if (aiLiveAutopilot && $('ap-live-status')) {
+      $('ap-live-status').textContent = 'Kickoff vs ' + opp.name + ' — AI Manager controlling tactics, shouts & subs.';
+    }
 
     M.Audio.playWhistle('kickoff');
     if (!renderer) renderer = new M.PitchRenderer($('pitch-canvas'), $('canvas-tooltip'));
@@ -2683,6 +3665,9 @@
     $('live-pressing').value = state.tactics.pressing;
     $('live-tempo').value = state.tactics.tempo;
     $('live-line').value = state.tactics.defensiveLine;
+    if ($('live-buildup-focus')) $('live-buildup-focus').value = state.strategy.buildUpFocus || 'balanced';
+    if ($('live-press-trigger')) $('live-press-trigger').value = state.strategy.pressingTrigger || 'always';
+    if ($('live-marking-style')) $('live-marking-style').value = state.strategy.markingStyle || 'zonal';
     updateLiveSliderLabels();
     renderLiveShouts();
 
@@ -2749,13 +3734,42 @@
     engine.recordPositions(renderer.getHomePositionsSnapshot());
     triggerAudioForEvents(res.visualEvents);
 
-    if (res.injuryTriggered && res.halftime) {
+    // AI Autopilot Live Coach OR Assisted Mode automatic fatigue/injury subs
+    if (aiLiveAutopilot) {
+      aiLiveAutoSubstitute(56, 'AI Manager');
+      if (engine.minute > 10 && engine.minute < 86 && engine.minute % 15 === 5 && engine.getTacticalDiagnosis) {
+        var diag = engine.getTacticalDiagnosis();
+        var adj = diag.adjustments || {};
+        ['mentality', 'pressing', 'tempo', 'defensiveLine'].forEach(function (k) {
+          if (typeof adj[k] === 'number') state.tactics[k] = adj[k];
+        });
+        engine.updateHomeTactics(state.tactics);
+        if (adj.shout && engine.applyTouchlineShout) engine.applyTouchlineShout(adj.shout);
+        $('live-mentality').value = state.tactics.mentality;
+        $('live-pressing').value = state.tactics.pressing;
+        $('live-tempo').value = state.tactics.tempo;
+        $('live-line').value = state.tactics.defensiveLine;
+        if ($('ap-live-status')) $('ap-live-status').textContent = engine.minute + '\' · AI adjusted: ' + diag.headline;
+      }
+    } else if (state.assistedMode !== false) {
+      aiLiveAutoSubstitute(52, 'Assisted Coach');
+    }
+
+    if (aiLiveAutopilot && res.halftime) {
+      M.Audio.playWhistle('halftime');
+      var diff = engine.score.home - engine.score.away;
+      var talkId = diff < 0 ? 'fire-up' : diff > 0 ? 'pace-yourselves' : 'tactical-adjust';
+      engine.applyHalftimeTalk(talkId);
+      state.roster.forEach(function (p) { if (p.starter) p.morale = Math.min(100, (p.morale || 80) + 5); });
+      if ($('ap-live-status')) $('ap-live-status').textContent = '45\' Half-Time · AI chose team talk: ' + talkId + ' — continuing 2nd half!';
+      pushAutopilotFeed('45\' Half-Time (' + engine.score.home + '–' + engine.score.away + '): AI delivered ' + talkId + ' talk.', 'info');
+    } else if (res.injuryTriggered && res.halftime) {
       M.Audio.playInjury();
       M.Audio.playWhistle('halftime');
       setPaused(true, 'Half-time (45\') + Injury alert — substitute injured player & pick Team Talk');
       switchSidebarTab('subs');
       showHalftimeLockerRoom();
-    } else if (res.injuryTriggered) {
+    } else if (res.injuryTriggered && !aiLiveAutopilot) {
       M.Audio.playInjury();
       setPaused(true, 'Injury alert — pause to substitute injured player');
       switchSidebarTab('subs');
@@ -2770,10 +3784,28 @@
       $('halftime-overlay').hidden = true;
       $('pause-banner').hidden = false;
       var needsShootout = engine.isCupMatch && engine.score.home === engine.score.away;
-      $('pause-banner-text').textContent = needsShootout
-        ? 'Level after 90\'! Click "Penalty Shootout →" to decide the Cup tie'
-        : 'Full-time (90\') — Click "Post-Match Report →" for Telemetry, XP & Standings';
-      $('btn-toggle-play').textContent = needsShootout ? 'Penalty Shootout →' : 'Post-Match Report →';
+      if (aiLiveAutopilot) {
+        var apShootout = null;
+        if (needsShootout) {
+          var hp = 4 + (Math.random() < 0.5 ? 1 : 0);
+          var ap = hp === 5 ? 3 : 5;
+          apShootout = { penHome: hp, penAway: ap, winner: hp > ap ? 'home' : 'away' };
+        }
+        var hG = engine.score.home, aG = engine.score.away;
+        pushAutopilotFeed('Live 2D FT: <strong>' + (hG > aG ? 'WIN' : hG === aG ? 'DRAW' : 'LOSS') + ' ' + hG + '–' + aG + '</strong> vs ' + engine.opponent.name + '.', hG > aG ? 'win' : hG === aG ? 'draw' : 'loss');
+        $('pause-banner-text').textContent = 'AI Autopilot Full-Time (' + hG + '–' + aG + ') — Opening Post-Match Report...';
+        $('btn-toggle-play').textContent = 'Post-Match Report →';
+        setTimeout(function () {
+          if (!aiLiveAutopilot) return;
+          openPostMatch(apShootout);
+          aiAutoPickUpgrades();
+        }, 1200);
+      } else {
+        $('pause-banner-text').textContent = needsShootout
+          ? 'Level after 90\'! Click "Penalty Shootout →" to decide the Cup tie'
+          : 'Full-time (90\') — Click "Post-Match Report →" for Telemetry, XP & Standings';
+        $('btn-toggle-play').textContent = needsShootout ? 'Penalty Shootout →' : 'Post-Match Report →';
+      }
     }
     renderMatchUI();
   }
@@ -2988,6 +4020,9 @@
     $('live-pressing').value = state.tactics.pressing;
     $('live-tempo').value = state.tactics.tempo;
     $('live-line').value = state.tactics.defensiveLine;
+    if ($('live-buildup-focus')) $('live-buildup-focus').value = state.strategy.buildUpFocus || 'balanced';
+    if ($('live-press-trigger')) $('live-press-trigger').value = state.strategy.pressingTrigger || 'always';
+    if ($('live-marking-style')) $('live-marking-style').value = state.strategy.markingStyle || 'zonal';
     updateLiveSliderLabels();
     renderLiveShouts();
     renderMatchUI();
@@ -3088,9 +4123,54 @@
     renderTacticalLensBar();
   }
 
+  function closeMobileMatchSheet() {
+    var sb = $('match-sidebar');
+    var bd = $('mobile-sheet-backdrop');
+    if (sb) sb.classList.remove('mobile-sheet-open');
+    if (bd) bd.hidden = true;
+    document.querySelectorAll('.tab-btn').forEach(function (btn) { btn.classList.toggle('active', btn.dataset.tab === 'log'); });
+    document.querySelectorAll('.tab-pane').forEach(function (pane) { pane.classList.toggle('active', pane.id === 'tab-log'); });
+  }
+
   function switchSidebarTab(tabName) {
     document.querySelectorAll('.tab-btn').forEach(function (btn) { btn.classList.toggle('active', btn.dataset.tab === tabName); });
     document.querySelectorAll('.tab-pane').forEach(function (pane) { pane.classList.toggle('active', pane.id === 'tab-' + tabName); });
+
+    // On mobile phones (<= 820px), open Strategy & Subs as a clean scrollable bottom-sheet popup
+    var isPhone = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+    var sb = $('match-sidebar');
+    var bd = $('mobile-sheet-backdrop');
+    var titleEl = $('mobile-sheet-title');
+    if (sb && bd) {
+      var openSheet = isPhone && (tabName === 'tactics' || tabName === 'subs');
+      sb.classList.toggle('mobile-sheet-open', openSheet);
+      bd.hidden = !openSheet;
+      if (titleEl) {
+        titleEl.textContent = tabName === 'subs'
+          ? ('Substitutions (' + (engine ? engine.subsUsed + '/' + engine.maxSubs : '0/5') + ')')
+          : 'Live Strategy & Tactics';
+      }
+    }
+  }
+
+  function switchTacticsSubtab(subName) {
+    ['sliders', 'shouts'].forEach(function (k) {
+      var btn = $('btn-tsub-' + k);
+      var pane = $('tsub-' + k);
+      if (btn) btn.classList.toggle('active', k === subName);
+      if (pane) {
+        pane.classList.toggle('active', k === subName);
+        pane.hidden = k !== subName;
+      }
+    });
+  }
+
+  function switchPrematchMobileTab(tabName) {
+    var grid = $('prematch-grid');
+    if (grid) grid.dataset.pmtab = tabName;
+    document.querySelectorAll('.pm-tab-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.pmtab === tabName);
+    });
   }
 
   /* ========================================================================
@@ -3110,6 +4190,7 @@
   function openPostMatch(shootoutResult) {
     clearTimeout(simTimer);
     if (renderer) renderer.stop();
+    closeMobileMatchSheet();
 
     lastProgression = engine.computeProgression();
     incrementPairwiseChemistry();
@@ -3226,6 +4307,8 @@
     state.analytics.push({
       season: state.season,
       matchday: state.matchdayIdx + 1,
+      oppName: engine.opponent ? engine.opponent.name : '',
+      formation: state.formation,
       points: tblSnap[uPos] ? tblSnap[uPos].pts : 0,
       leaguePos: uPos + 1,
       xGFor: Number(engine.stats.xg.home.toFixed(2)),
@@ -3451,8 +4534,11 @@
         var ss = p.seasonStats || M.createEmptySeasonStats();
         return {
           id: p.id, name: p.name, pos: p.pos,
+          level: p.level || 1, ovr: M.computePlayerOverall(p), age: p.age || 24,
           apps: ss.apps || 0, minutes: ss.minutes || 0,
           goals: ss.goals || 0, assists: ss.assists || 0,
+          tackles: ss.tackles || 0, keyPasses: ss.keyPasses || 0,
+          cleanSheets: ss.cleanSheets || 0, goalsConceded: ss.goalsConceded || 0,
           avgRating: ss.avgRating || 0
         };
       }).sort(function (a, b) { return b.avgRating - a.avgRating || b.goals - a.goals; });
@@ -3664,6 +4750,9 @@
     });
 
     if (!wasCup) {
+      if (Array.isArray(state.worldPlayers) && M.simulateWorldMatchdayStats) {
+        M.simulateWorldMatchdayStats(state.worldPlayers, state.season, state.matchdayIdx);
+      }
       state.matchdayIdx += 1;
       // Refresh Scout Reports each matchday (2 base, 3 with Detailed Opposition Report)
       state.scoutReports = Math.min(6, (state.scoutReports || 0) + (hasManagerPerk('opp-report') ? 3 : 2));
@@ -3693,8 +4782,16 @@
     else saveState();
 
     selectedSlotIdx = null; selectedRosterId = null;
-    renderPrematch();
-    showScreen('prematch');
+    if (state.appMode === 'autopilot') {
+      renderAutopilotHub();
+      showScreen('autopilot');
+    } else if (state.appMode === 'rpg') {
+      renderRpgHub();
+      showScreen('rpg-hub');
+    } else {
+      renderPrematch();
+      showScreen('prematch');
+    }
   }
 
   /* ========================================================================
@@ -3764,6 +4861,24 @@
     $('btn-open-analytics').addEventListener('click', openAnalyticsModal);
     $('btn-close-analytics').addEventListener('click', function () { $('analytics-modal').hidden = true; });
     $('analytics-modal').addEventListener('click', function (e) { if (e.target === $('analytics-modal')) $('analytics-modal').hidden = true; });
+    if ($('btn-antab-summary')) $('btn-antab-summary').addEventListener('click', function () { M.Audio.playClick(); switchAnalyticsTab('summary'); });
+    if ($('btn-antab-history')) $('btn-antab-history').addEventListener('click', function () { M.Audio.playClick(); switchAnalyticsTab('history'); });
+    if ($('btn-antab-plots')) $('btn-antab-plots').addEventListener('click', function () { M.Audio.playClick(); switchAnalyticsTab('plots'); });
+    if ($('hist-player-sort')) $('hist-player-sort').addEventListener('change', renderPastSeasonsArchive);
+    document.querySelectorAll('#hist-pos-filters .filter-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        M.Audio.playClick();
+        activeHistPos = btn.dataset.hpos || 'ALL';
+        document.querySelectorAll('#hist-pos-filters .filter-pill').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        renderPastSeasonsArchive();
+      });
+    });
+    if ($('btn-an-apply-plan')) {
+      $('btn-an-apply-plan').addEventListener('click', function () {
+        applyCounterTactic();
+        $('analytics-modal').hidden = true;
+      });
+    }
     ['an-season-filter', 'an-chart-type', 'an-scope', 'an-x-axis', 'an-y-axis'].forEach(function (id) {
       $(id).addEventListener('change', renderAnalyticsUI);
     });
@@ -3817,25 +4932,30 @@
     $('btn-ht-apply-diag').addEventListener('click', applyAssistantAdjustment);
 
     // Phase 16D: Decluttered Top-Right Utility Menu Drawer
-    function setUtilityMenuOpen(open) {
-      var dr = $('utility-menu-drawer');
-      var btn = $('btn-utility-menu');
-      if (!dr || !btn) return;
-      dr.hidden = !open;
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if ($('btn-utility-menu')) {
+      $('btn-utility-menu').addEventListener('click', function (e) {
+        e.stopPropagation();
+        openGameHubPopup();
+      });
     }
-    $('btn-utility-menu').addEventListener('click', function (e) {
-      e.stopPropagation();
-      M.Audio.playClick();
-      setUtilityMenuOpen($('utility-menu-drawer').hidden);
-    });
-    document.addEventListener('click', function (e) {
-      var wrap = $('utility-menu-wrap');
-      if (wrap && !wrap.contains(e.target)) setUtilityMenuOpen(false);
-    });
-    $('utility-menu-drawer').querySelectorAll('.drawer-item').forEach(function (item) {
-      item.addEventListener('click', function () { setUtilityMenuOpen(false); });
-    });
+    if ($('btn-close-game-hub')) $('btn-close-game-hub').addEventListener('click', function () { M.Audio.playClick(); closeGameHubPopup(); });
+    if ($('game-hub-popup')) $('game-hub-popup').addEventListener('click', function (e) { if (e.target === $('game-hub-popup')) closeGameHubPopup(); });
+    if ($('club-record')) $('club-record').addEventListener('click', function () { openAnalyticsModal(); switchAnalyticsTab('history'); });
+    if ($('hud-budget-pill')) $('hud-budget-pill').addEventListener('click', openTransferHub);
+
+    if ($('bnav-home')) $('bnav-home').addEventListener('click', function () { switchAppMode('home'); });
+    if ($('bnav-matchday')) $('bnav-matchday').addEventListener('click', function () { switchAppMode('touchline'); });
+    if ($('bnav-squad')) $('bnav-squad').addEventListener('click', function () { switchAppMode('rpg'); });
+    if ($('bnav-ai')) $('bnav-ai').addEventListener('click', function () { switchAppMode('autopilot'); });
+    if ($('bnav-hub')) $('bnav-hub').addEventListener('click', openGameHubPopup);
+
+    if ($('ghub-open-transfers')) $('ghub-open-transfers').addEventListener('click', function () { closeGameHubPopup(); openTransferHub(); });
+    if ($('ghub-open-manager')) $('ghub-open-manager').addEventListener('click', function () { closeGameHubPopup(); openSkillTree(); });
+    if ($('ghub-open-world')) $('ghub-open-world').addEventListener('click', function () { closeGameHubPopup(); switchAppMode('rpg'); switchRpgTab('world'); });
+    if ($('ghub-open-kits')) $('ghub-open-kits').addEventListener('click', function () { closeGameHubPopup(); openClubCustomizer(); });
+    if ($('btn-open-analytics')) $('btn-open-analytics').addEventListener('click', closeGameHubPopup);
+    if ($('btn-open-saves')) $('btn-open-saves').addEventListener('click', closeGameHubPopup);
+    if ($('btn-reset-season')) $('btn-reset-season').addEventListener('click', closeGameHubPopup);
     $('btn-transfer-hub').addEventListener('click', openTransferHub);
     $('btn-close-transfer-hub').addEventListener('click', closeTransferHub);
     $('transfer-hub-modal').addEventListener('click', function (e) { if (e.target === $('transfer-hub-modal')) closeTransferHub(); });
@@ -3898,7 +5018,44 @@
     });
 
     document.querySelectorAll('.tab-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () { switchSidebarTab(btn.dataset.tab); });
+      btn.addEventListener('click', function () { M.Audio.playClick(); switchSidebarTab(btn.dataset.tab); });
+    });
+
+    if ($('btn-close-match-sheet')) $('btn-close-match-sheet').addEventListener('click', function () { M.Audio.playClick(); closeMobileMatchSheet(); });
+    if ($('mobile-sheet-backdrop')) $('mobile-sheet-backdrop').addEventListener('click', closeMobileMatchSheet);
+
+    ['sliders', 'shouts'].forEach(function (k) {
+      var btn = $('btn-tsub-' + k);
+      if (btn) btn.addEventListener('click', function () { M.Audio.playClick(); switchTacticsSubtab(k); });
+    });
+
+    if ($('live-buildup-focus')) {
+      $('live-buildup-focus').addEventListener('change', function (e) {
+        state.strategy.buildUpFocus = e.target.value;
+        if (engine) engine.updateHomeStrategy(state.strategy);
+        if ($('select-buildup-focus')) $('select-buildup-focus').value = e.target.value;
+        saveState();
+      });
+    }
+    if ($('live-press-trigger')) {
+      $('live-press-trigger').addEventListener('change', function (e) {
+        state.strategy.pressingTrigger = e.target.value;
+        if (engine) engine.updateHomeStrategy(state.strategy);
+        if ($('select-press-trigger')) $('select-press-trigger').value = e.target.value;
+        saveState();
+      });
+    }
+    if ($('live-marking-style')) {
+      $('live-marking-style').addEventListener('change', function (e) {
+        state.strategy.markingStyle = e.target.value;
+        if (engine) engine.updateHomeStrategy(state.strategy);
+        if ($('select-marking-style')) $('select-marking-style').value = e.target.value;
+        saveState();
+      });
+    }
+
+    document.querySelectorAll('.pm-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { M.Audio.playClick(); switchPrematchMobileTab(btn.dataset.pmtab); });
     });
 
     document.querySelectorAll('.lens-pill').forEach(function (btn) {
@@ -3959,8 +5116,64 @@
       applyTheme(next);
     });
 
+    if ($('btn-appmode-home')) $('btn-appmode-home').addEventListener('click', function () { switchAppMode('home'); });
     $('btn-appmode-touchline').addEventListener('click', function () { switchAppMode('touchline'); });
     $('btn-appmode-rpg').addEventListener('click', function () { switchAppMode('rpg'); });
+    $('btn-appmode-autopilot').addEventListener('click', function () { switchAppMode('autopilot'); });
+
+    // Opening RPG Home Hub Portal Buttons
+    if ($('home-nav-play')) $('home-nav-play').addEventListener('click', function () { switchAppMode('touchline'); });
+    if ($('home-nav-ai-quick')) $('home-nav-ai-quick').addEventListener('click', function () { switchAppMode('autopilot'); startAiWatchLiveMatch(); });
+    if ($('home-nav-all-cards')) $('home-nav-all-cards').addEventListener('click', function () { switchAppMode('rpg'); switchRpgTab('squad'); });
+    if ($('portal-matchday')) $('portal-matchday').addEventListener('click', function () { switchAppMode('touchline'); });
+    if ($('portal-season-rpg')) $('portal-season-rpg').addEventListener('click', function () { switchAppMode('rpg'); });
+    if ($('portal-autopilot')) $('portal-autopilot').addEventListener('click', function () { switchAppMode('autopilot'); });
+    if ($('portal-analytics')) $('portal-analytics').addEventListener('click', openAnalyticsModal);
+    if ($('portal-transfers')) $('portal-transfers').addEventListener('click', openTransferHub);
+    if ($('portal-manager')) $('portal-manager').addEventListener('click', openSkillTree);
+    if ($('portal-saves')) $('portal-saves').addEventListener('click', openSavesModal);
+    if ($('portal-roster')) $('portal-roster').addEventListener('click', function () {
+      switchAppMode('rpg');
+      switchRpgTab('world');
+    });
+    if ($('world-league-filter')) $('world-league-filter').addEventListener('change', renderWorldPlayerBrowser);
+    if ($('world-search-input')) $('world-search-input').addEventListener('input', renderWorldPlayerBrowser);
+    if ($('world-sort-select')) $('world-sort-select').addEventListener('change', renderWorldPlayerBrowser);
+    document.querySelectorAll('#world-pos-filters .filter-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        M.Audio.playClick();
+        activeWorldPos = btn.dataset.wpos || 'ALL';
+        document.querySelectorAll('#world-pos-filters .filter-pill').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        renderWorldPlayerBrowser();
+      });
+    });
+
+    $('btn-toggle-assisted').addEventListener('click', toggleAssistedMode);
+    $('btn-hide-assisted').addEventListener('click', toggleAssistedMode);
+    $('btn-cycle-difficulty').addEventListener('click', cycleDifficulty);
+    document.querySelectorAll('.diff-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () { setDifficulty(btn.dataset.diff); });
+    });
+    $('btn-assist-best-xi').addEventListener('click', function () { M.Audio.playClick(); autoPickBestXI(); renderAssistedGuide(); });
+    $('btn-assist-counter').addEventListener('click', applyCounterTactic);
+    $('btn-assist-kickoff').addEventListener('click', startMatch);
+    $('btn-assist-ai-play').addEventListener('click', function () { switchAppMode('autopilot'); startAiWatchLiveMatch(); });
+
+    $('btn-ai-watch-live').addEventListener('click', startAiWatchLiveMatch);
+    $('btn-ai-sim-one').addEventListener('click', runAiSimOneMatchday);
+    $('btn-ai-sim-season').addEventListener('click', runAiSimSeason);
+    $('btn-ai-back-manual').addEventListener('click', function () { switchAppMode('touchline'); });
+    $('btn-ap-clear-feed').addEventListener('click', function () { M.Audio.playClick(); autopilotFeed = []; renderAutopilotFeed(); });
+    $('btn-ap-takeover').addEventListener('click', function () {
+      M.Audio.playClick();
+      aiLiveAutopilot = false;
+      if ($('autopilot-live-banner')) $('autopilot-live-banner').hidden = true;
+      setPaused(true, 'Manual control active — adjust tactics or resume when ready.');
+    });
+    ['ap-opt-xi', 'ap-opt-tactics', 'ap-opt-upgrades'].forEach(function (id) {
+      var mapKey = id === 'ap-opt-xi' ? 'xi' : id === 'ap-opt-tactics' ? 'tactics' : 'upgrades';
+      $(id).addEventListener('change', function (e) { state.autopilotOpts[mapKey] = e.target.checked; saveState(); });
+    });
     $('btn-rpg-sim-one').addEventListener('click', runRpgSimMatchday);
     $('btn-rpg-sim-five').addEventListener('click', function () { simNextMatchdays(5); });
     $('btn-rpg-transfers').addEventListener('click', openTransferHub);
@@ -3998,8 +5211,11 @@
   loadState();
   bindEvents();
   updateAppModeButtons();
-  if (state.preseason) { renderPreSeason(); showScreen('preseason'); }
+  updateAssistedAndDifficultyUI();
+  if (state.appMode === 'home') { renderHomeHub(); showScreen('home'); }
+  else if (state.preseason) { renderPreSeason(); showScreen('preseason'); }
   else if (state.appMode === 'rpg') { renderRpgHub(); showScreen('rpg-hub'); }
+  else if (state.appMode === 'autopilot') { renderAutopilotHub(); showScreen('autopilot'); }
   else { renderPrematch(); showScreen('prematch'); }
   if (needsOnboarding) openProfileBuilder(true);
 })(window.Meadowline);

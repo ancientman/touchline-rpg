@@ -25,39 +25,39 @@ window.Meadowline = window.Meadowline || {};
     if (dark) {
       return {
         dark: true,
-        stadiumBg: '#0b100e',
-        standOuter: '#111815',
-        standMid: '#151e1a',
-        standInner: '#19231f',
-        seatRow: 'rgba(216, 226, 220, 0.055)',
-        apron: '#131b18',
-        dugoutBg: '#1c2622',
-        dugoutBorder: 'rgba(216, 226, 220, 0.22)',
-        pitchBg: '#192620',
-        stripeA: '#192620',
-        stripeB: '#1c2b24',
-        chalk: 'rgba(216, 226, 220, 0.22)',
-        chalkDot: 'rgba(216, 226, 220, 0.34)',
-        zoneDash: 'rgba(216, 226, 220, 0.055)',
-        goalPost: '#e8e4dc',
-        goalNet: 'rgba(226, 232, 228, 0.22)',
-        homeToken: '#6ba3be',
-        homeTrim: '#487991',
-        awayToken: '#d4846a',
-        awayTrim: '#a15842',
-        headFill: '#e6dfd5',
-        headStroke: '#1a2320',
-        tokenText: '#0f1412',
-        tokenBorder: 'rgba(242, 239, 233, 0.72)',
-        ballFill: '#f2efe9',
-        ballStroke: '#0f1412',
-        passHome: '242, 239, 233',
-        passAway: '212, 132, 106',
-        chartBg: '#161e1b',
-        chartGrid: '#27352f',
-        chartText: '#98aba2',
-        chartLabel: '#e6ece8',
-        nodeLabel: '#e6ece8'
+        stadiumBg: '#0B0F26',
+        standOuter: '#111738',
+        standMid: '#161E48',
+        standInner: '#1C2658',
+        seatRow: 'rgba(165, 180, 252, 0.09)',
+        apron: '#0E1530',
+        dugoutBg: '#1D254D',
+        dugoutBorder: 'rgba(251, 191, 36, 0.42)',
+        pitchBg: '#14533C',
+        stripeA: '#165B42',
+        stripeB: '#124C37',
+        chalk: 'rgba(248, 250, 252, 0.56)',
+        chalkDot: 'rgba(255, 255, 255, 0.80)',
+        zoneDash: 'rgba(255, 255, 255, 0.075)',
+        goalPost: '#F8FAFC',
+        goalNet: 'rgba(241, 245, 249, 0.34)',
+        homeToken: '#38BDF8',
+        homeTrim: '#1D4ED8',
+        awayToken: '#FB7185',
+        awayTrim: '#BE123C',
+        headFill: '#F1E8DC',
+        headStroke: '#0F172A',
+        tokenText: '#0B1026',
+        tokenBorder: 'rgba(255, 255, 255, 0.88)',
+        ballFill: '#FFFFFF',
+        ballStroke: '#0F172A',
+        passHome: '186, 230, 253',
+        passAway: '253, 164, 175',
+        chartBg: '#141938',
+        chartGrid: 'rgba(165, 180, 252, 0.16)',
+        chartText: '#99A9DB',
+        chartLabel: '#F8FAFC',
+        nodeLabel: '#F8FAFC'
       };
     }
     return {
@@ -520,6 +520,27 @@ window.Meadowline = window.Meadowline || {};
       n.angle = lerpAngle(n.angle || 0, desiredAngle, Math.min(1, dt * 7));
     });
 
+    // Soft pairwise repulsion so players never overlap or clump awkwardly on the pitch
+    var nodeIds = Object.keys(this.nodes);
+    var minSep = 0.056;
+    for (var ai = 0; ai < nodeIds.length; ai++) {
+      var nA = this.nodes[nodeIds[ai]];
+      for (var bi = ai + 1; bi < nodeIds.length; bi++) {
+        var nB = this.nodes[nodeIds[bi]];
+        var dx = nB.x - nA.x;
+        var dy = nB.y - nA.y;
+        var dist = Math.hypot(dx, dy);
+        if (dist > 0.0001 && dist < minSep) {
+          var push = (minSep - dist) * 0.24;
+          var ux = dx / dist, uy = dy / dist;
+          nA.x = clamp(nA.x - ux * push, 0.04, 0.96);
+          nA.y = clamp(nA.y - uy * push, 0.06, 0.94);
+          nB.x = clamp(nB.x + ux * push, 0.04, 0.96);
+          nB.y = clamp(nB.y + uy * push, 0.06, 0.94);
+        }
+      }
+    }
+
     // Continuous DRIBBLE tether cadence vs parabolic PASS_FLIGHT (MATH_MODEL Sec 2.2 & 6.1)
     if (this.ball.flight) {
       var fl = this.ball.flight;
@@ -931,44 +952,50 @@ window.Meadowline = window.Meadowline || {};
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // 3. Rotated stylized top-down silhouette with distinct kit pattern
+    // 3. Crisp Broadcast-Style Circular Jersey Token + Directional Facing Pointer
     ctx.save();
     ctx.translate(pos.x, pos.y);
     ctx.rotate(facing);
 
-    var chevX = nodeRadius + 1.8;
+    var chevX = nodeRadius + 1.5;
     ctx.beginPath();
-    ctx.moveTo(chevX + 2.8, 0);
-    ctx.lineTo(chevX - 1.2, -2.6);
-    ctx.lineTo(chevX - 1.2, 2.6);
+    ctx.moveTo(chevX + 3.2, 0);
+    ctx.lineTo(chevX - 1.0, -2.8);
+    ctx.lineTo(chevX - 1.0, 2.8);
     ctx.closePath();
-    ctx.fillStyle = isHovered ? '#ffffff' : 'rgba(242, 239, 233, 0.58)';
+    ctx.fillStyle = isHovered ? '#FFFFFF' : 'rgba(255, 255, 255, 0.78)';
     ctx.fill();
 
-    var shoulderW = nodeRadius * 0.78;
-    var shoulderH = nodeRadius * 1.12;
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(0, 0, shoulderW, shoulderH, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, nodeRadius, 0, Math.PI * 2);
     ctx.clip();
-    paintKitPattern(ctx, shoulderW, shoulderH, kit);
+    paintKitPattern(ctx, nodeRadius, nodeRadius, kit);
+    // Subtle top specular highlight for 3D broadcast token feel
+    var gloss = ctx.createRadialGradient(-nodeRadius * 0.3, -nodeRadius * 0.3, 1, 0, 0, nodeRadius * 1.1);
+    gloss.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+    gloss.addColorStop(0.6, 'rgba(255, 255, 255, 0)');
+    gloss.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+    ctx.fillStyle = gloss;
+    ctx.fillRect(-nodeRadius, -nodeRadius, nodeRadius * 2, nodeRadius * 2);
     ctx.restore();
 
-    ctx.strokeStyle = isHovered ? '#ffffff' : pal.tokenBorder;
-    ctx.lineWidth = isHovered ? 1.8 : 1.15;
+    ctx.strokeStyle = isHovered ? '#FDE68A' : pal.tokenBorder;
+    ctx.lineWidth = isHovered ? 2.0 : 1.35;
     ctx.beginPath();
-    ctx.ellipse(0, 0, shoulderW, shoulderH, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, nodeRadius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // 4. Crisp high-contrast upright jersey number
+    // 4. Crisp high-contrast upright jersey number (scales with token size)
     var ink = M.getContrastText(kit.primary);
+    var fontSize = clamp(nodeRadius * 0.86, 7.5, 10.5).toFixed(1);
     ctx.fillStyle = ink;
-    ctx.font = '700 9.5px "Inter", "Segoe UI", sans-serif';
+    ctx.font = '700 ' + fontSize + 'px "Inter", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = ink === '#0F1412' ? 'rgba(242, 239, 233, 0.72)' : 'rgba(15, 20, 18, 0.72)';
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = ink === '#0F1412' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(11, 16, 38, 0.78)';
     ctx.strokeText(String(n.player.number), pos.x, pos.y + 0.5);
     ctx.fillText(String(n.player.number), pos.x, pos.y + 0.5);
 
@@ -1017,8 +1044,8 @@ window.Meadowline = window.Meadowline || {};
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    var padX = Math.round(clamp(w * 0.055, 34, 48));
-    var padY = Math.round(clamp(h * 0.075, 28, 42));
+    var padX = Math.round(clamp(w * 0.042, 16, 40));
+    var padY = Math.round(clamp(h * 0.052, 14, 34));
     var wIdNow = (this.engine && this.engine.weather) ? this.engine.weather.id : 'clear';
     var dims = drawStadiumAndPitch(ctx, w, h, padX, padY, true, this.matchKits, timeSec, wIdNow);
     var pw = dims.pw, ph = dims.ph, pal = dims.pal;
@@ -1093,26 +1120,44 @@ window.Meadowline = window.Meadowline || {};
       ctx.restore();
     });
 
-    // Stylized top-down players
-    var nodeRadius = clamp(w * 0.0145, 9.5, 13.5);
-    var ringRadius = nodeRadius + 4.2;
+    // Proportional broadcast player tokens (never overcrowded on mobile or desktop!)
+    var nodeRadius = clamp(Math.min(pw, ph) * 0.032, 7.6, 12.8);
+    var ringRadius = nodeRadius + clamp(nodeRadius * 0.30, 2.4, 3.8);
     var self = this;
 
     Object.keys(this.nodes).forEach(function (id) {
       var n = self.nodes[id];
       var pos = toPx(n.x, n.y);
-      // Subtle warm halo around active ball-carrying dribbler
-      if (self.activeCarry && self.activeCarry.id === id) {
+      var isCarrier = self.engine && self.engine.ballCarrierId === id;
+      if ((self.activeCarry && self.activeCarry.id === id) || isCarrier) {
         ctx.save();
         ctx.beginPath();
-        ctx.arc(pos.x, pos.y, ringRadius + 5, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(242, 239, 233, 0.35)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([3, 3]);
+        ctx.arc(pos.x, pos.y, ringRadius + 4.5, 0, Math.PI * 2);
+        ctx.strokeStyle = isCarrier ? 'rgba(253, 224, 71, 0.72)' : 'rgba(242, 239, 233, 0.42)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
         ctx.stroke();
         ctx.restore();
       }
       drawStylizedPlayer(ctx, pos, n, nodeRadius, ringRadius, self.hoveredId === id, pal, self.matchKits);
+
+      // Clean broadcast surname pill beneath active ball carrier
+      if (isCarrier && pw >= 320) {
+        var lastNm = (n.player.name || '').split(' ').slice(-1)[0];
+        ctx.save();
+        ctx.font = '600 9px "Inter", sans-serif';
+        var tw = ctx.measureText(lastNm).width + 10;
+        var ly = pos.y + ringRadius + 8;
+        ctx.fillStyle = 'rgba(11, 15, 38, 0.84)';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(pos.x - tw / 2, ly - 6, tw, 12, 4) : ctx.rect(pos.x - tw / 2, ly - 6, tw, 12);
+        ctx.fill();
+        ctx.fillStyle = '#FDE68A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lastNm, pos.x, ly);
+        ctx.restore();
+      }
     });
 
     // Warm cream ball with soft-glow motion trail
@@ -1990,16 +2035,45 @@ window.Meadowline = window.Meadowline || {};
      ======================================================================== */
   M.getPlayerRarityTier = function (player) {
     var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 70;
-    if (ovr >= 82) return { id: 'legendary', label: 'LEGENDARY', rimA: '#FFF3C4', rimB: '#E2B44A', glow: 'rgba(232, 196, 98, 0.50)', bgA: '#3A2E14', bgB: '#0D1411' };
-    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#F5E0A3', rimB: '#C9A44C', glow: 'rgba(201, 164, 76, 0.42)', bgA: '#2E2616', bgB: '#0D1311' };
-    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#B8F0D2', rimB: '#2E6F53', glow: 'rgba(46, 111, 83, 0.36)', bgA: '#153026', bgB: '#0B1412' };
-    return { id: 'bronze', label: 'COMMON', rimA: '#AEDAF0', rimB: '#4D8AA8', glow: 'rgba(92, 179, 206, 0.28)', bgA: '#162832', bgB: '#0B1318' };
+    if (ovr >= 82) return { id: 'legendary', label: 'LEGENDARY', rimA: '#FFF5C2', rimB: '#F0B429', glow: 'rgba(246, 196, 69, 0.62)', bgA: '#5E3E10', bgB: '#1B1126', accent: '#FFB703' };
+    if (ovr >= 78) return { id: 'gold', label: 'EPIC', rimA: '#F5D0FE', rimB: '#A855F7', glow: 'rgba(168, 85, 247, 0.52)', bgA: '#3B1D5E', bgB: '#12182B', accent: '#C084FC' };
+    if (ovr >= 73) return { id: 'emerald', label: 'RARE', rimA: '#A7F3D0', rimB: '#10B981', glow: 'rgba(16, 185, 129, 0.48)', bgA: '#0E4B3B', bgB: '#0B1D24', accent: '#34D399' };
+    return { id: 'bronze', label: 'COMMON', rimA: '#BAE6FD', rimB: '#38BDF8', glow: 'rgba(56, 189, 248, 0.42)', bgA: '#163A59', bgB: '#0D1726', accent: '#38BDF8' };
   };
+
+  /* ========================================================================
+     HIGH-DETAIL PAINTERLY 2D RPG PORTRAIT RENDERER (32 Illustrated Faces)
+     Uses 2 local 4x4 painted portrait sprite sheets (./assets/portraits-1.jpg
+     & portraits-2.jpg) with instant procedural fallback while loading.
+     ======================================================================== */
+  var _portraitSheets = [null, null];
+  var _portraitLoaded = [false, false];
+  var _portraitQueue = [];
+
+  function initPortraitSheets() {
+    if (_portraitSheets[0]) return;
+    ['./assets/portraits-1.jpg', './assets/portraits-2.jpg'].forEach(function (src, idx) {
+      var img = new Image();
+      img.onload = function () {
+        _portraitLoaded[idx] = true;
+        var q = _portraitQueue.slice();
+        _portraitQueue.length = 0;
+        q.forEach(function (item) {
+          if (item && item.canvas && item.player) {
+            M.drawPlayerPortrait(item.canvas, item.player, item.clubKit);
+          }
+        });
+      };
+      img.src = src;
+      _portraitSheets[idx] = img;
+    });
+  }
 
   M.drawPlayerPortrait = function (canvas, player, clubKit) {
     if (!canvas || !player) return;
+    initPortraitSheets();
     var ctx = canvas.getContext('2d');
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
     var w = 108, h = 132;
     if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
       canvas.width = w * dpr;
@@ -2013,303 +2087,915 @@ window.Meadowline = window.Meadowline || {};
     var tier = M.getPlayerRarityTier(player);
     var ovr = M.computePlayerOverall ? M.computePlayerOverall(player) : 72;
 
-    // Unsigned 32-bit FNV-1a hash (always non-negative)
-    var str = (player.id || '') + (player.name || '');
-    var hash = 2166136261;
+    // Unsigned 32-bit FNV-1a triple hashes for rich deterministic variety
+    var str = (player.id || '') + '|' + (player.name || '') + '|' + (player.pos || '');
+    var h1 = 2166136261;
     for (var i = 0; i < str.length; i++) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
+      h1 ^= str.charCodeAt(i);
+      h1 = Math.imul(h1, 16777619);
     }
-    hash = hash >>> 0;
+    h1 = h1 >>> 0;
 
-    var skins =      ['#E8B892', '#DDA47B', '#C48A60', '#9E6642', '#7A4C30', '#F0C5A2'];
-    var skinShades = ['#C48E67', '#B67C54', '#9A633D', '#79482A', '#58321C', '#CC9D78'];
-    var hairs =      ['#24201E', '#422C1F', '#6B4829', '#9E773E', '#4F5357', '#583022'];
-    var eyeCols =    ['#3A594B', '#3E6075', '#5B4029', '#383E42', '#4D6641'];
-    var sIdx = hash % skins.length;
-    var skin = skins[sIdx], skinShade = skinShades[sIdx];
-    var hair = hairs[(hash >>> 3) % hairs.length] || '#3A2A20';
-    var eyeCol = eyeCols[(hash >>> 6) % eyeCols.length] || '#3E6075';
-    var hairStyle = (hash >>> 9) % 4;
-    var hasLightStubble = ((hash >>> 11) % 3) === 0 && (player.age || 24) >= 25;
+    var portraitIdx = h1 % 32;
+    var sheetIdx = portraitIdx < 16 ? 0 : 1;
+    var sheetImg = _portraitSheets[sheetIdx];
+
+    if (sheetImg && _portraitLoaded[sheetIdx] && sheetImg.naturalWidth > 0) {
+      var cellIdx = portraitIdx % 16;
+      var col = cellIdx % 4;
+      var row = Math.floor(cellIdx / 4);
+      var cellW = sheetImg.naturalWidth / 4;
+      var cellH = sheetImg.naturalHeight / 4;
+      // Slight 3% inset crop to eliminate any seam bleed between cells, centered on face
+      var insetX = cellW * 0.03;
+      var insetY = cellH * 0.02;
+      var srcW = cellW - insetX * 2;
+      var srcH = cellH - insetY * 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(4, 4, w - 8, h - 8, 10) : ctx.rect(4, 4, w - 8, h - 8);
+      ctx.clip();
+
+      // Cover-fit the square portrait into the 100x124 card interior (face-centered)
+      var innerW = w - 8, innerH = h - 8;
+      var drawH = innerH;
+      var drawW = drawH * (srcW / srcH);
+      var drawX = 4 - (drawW - innerW) / 2;
+      var drawY = 4;
+      ctx.drawImage(sheetImg, col * cellW + insetX, row * cellH + insetY, srcW, srcH, drawX, drawY, drawW, drawH);
+
+      // Subtle rarity glow rim at top + clean dark gradient at bottom so OVR plaque pops
+      var topGlow = ctx.createLinearGradient(0, 4, 0, 34);
+      topGlow.addColorStop(0, hexToRgba(tier.accent, 0.24));
+      topGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topGlow;
+      ctx.fillRect(4, 4, innerW, 30);
+
+      var botFade = ctx.createLinearGradient(0, h - 34, 0, h - 4);
+      botFade.addColorStop(0, 'rgba(8, 12, 28, 0)');
+      botFade.addColorStop(1, 'rgba(8, 12, 28, 0.82)');
+      ctx.fillStyle = botFade;
+      ctx.fillRect(4, h - 34, innerW, 30);
+      ctx.restore();
+
+      // Ornate Rarity-Tinted Beveled RPG Frame, Flanges, POS, LVL & OVR Plaque
+      var rimGradArt = ctx.createLinearGradient(0, 0, w, h);
+      rimGradArt.addColorStop(0, tier.rimA);
+      rimGradArt.addColorStop(0.45, tier.rimB);
+      rimGradArt.addColorStop(0.75, '#99752A');
+      rimGradArt.addColorStop(1, tier.rimA);
+
+      ctx.strokeStyle = rimGradArt;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(3, 3, w - 6, h - 6, 10) : ctx.rect(3, 3, w - 6, h - 6);
+      ctx.stroke();
+
+      ctx.fillStyle = rimGradArt;
+      ctx.beginPath();
+      ctx.moveTo(2, 46); ctx.lineTo(7, 51); ctx.lineTo(7, 74); ctx.lineTo(2, 79); ctx.closePath();
+      ctx.moveTo(w - 2, 46); ctx.lineTo(w - 7, 51); ctx.lineTo(w - 7, 74); ctx.lineTo(w - 2, 79); ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(12, 16, 36, 0.92)';
+      ctx.strokeStyle = tier.rimB;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(7, 7, 30, 17, 7) : ctx.rect(7, 7, 30, 17);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tier.rimA;
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(player.pos || 'MID', 22, 15.8);
+
+      ctx.fillStyle = 'rgba(12, 16, 36, 0.92)';
+      ctx.strokeStyle = tier.rimB;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(w - 33, 7, 26, 17, 7) : ctx.rect(w - 33, 7, 26, 17);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tier.rimA;
+      ctx.fillText('L' + (player.level || 1), w - 20, 15.8);
+
+      ctx.fillStyle = 'rgba(10, 14, 34, 0.95)';
+      ctx.strokeStyle = rimGradArt;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 33, h - 22);
+      ctx.lineTo(w / 2 + 33, h - 22);
+      ctx.lineTo(w / 2 + 38, h - 4);
+      ctx.lineTo(w / 2 - 38, h - 4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tier.rimA;
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillText(ovr + ' OVR', w / 2, h - 12.2);
+
+      ctx.restore();
+      return;
+    } else if (_portraitQueue.length < 180) {
+      _portraitQueue.push({ canvas: canvas, player: player, clubKit: clubKit });
+    }
+
+    var h2 = Math.imul(h1 ^ 0x9e3779b9, 2246822519) >>> 0;
+    var h3 = Math.imul(h2 ^ 0x85ebca6b, 3266489917) >>> 0;
+
+    var skinPalettes = [
+      { base: '#F3C7A4', hi: '#FFE5CE', mid: '#DFAA82', shade: '#BA805A', deep: '#8F5838', blush: 'rgba(226, 108, 92, 0.28)', lipA: '#CE7A6B', lipB: '#A35448' },
+      { base: '#E6B086', hi: '#FAD0AC', mid: '#CD9368', shade: '#A36A42', deep: '#784626', blush: 'rgba(214, 98, 82, 0.26)', lipA: '#BF6E5E', lipB: '#924A3E' },
+      { base: '#D2966B', hi: '#EBB58D', mid: '#B87A50', shade: '#8E5532', deep: '#66381D', blush: 'rgba(196, 88, 72, 0.24)', lipA: '#AA5E50', lipB: '#7E3E34' },
+      { base: '#B5784E', hi: '#D0946A', mid: '#985E38', shade: '#724022', deep: '#4E2913', blush: 'rgba(176, 74, 60, 0.22)', lipA: '#904D40', lipB: '#683128' },
+      { base: '#8B5434', hi: '#AA6E4B', mid: '#713F23', shade: '#502813', deep: '#35180A', blush: 'rgba(148, 60, 50, 0.20)', lipA: '#703A30', lipB: '#4E241C' },
+      { base: '#673C24', hi: '#855338', mid: '#502B17', shade: '#361A0C', deep: '#220E05', blush: 'rgba(122, 46, 40, 0.18)', lipA: '#552A22', lipB: '#3A1B15' }
+    ];
+    var hairPalettes = [
+      { base: '#18181E', mid: '#2B2C36', hi: '#4A4E60', shade: '#0B0B0F' },
+      { base: '#322017', mid: '#4A3122', hi: '#6F4D37', shade: '#1B100A' },
+      { base: '#583720', mid: '#734A2B', hi: '#9C6C44', shade: '#351F10' },
+      { base: '#8A5F2C', mid: '#A8793E', hi: '#D4A862', shade: '#5B3C17' },
+      { base: '#4E231A', mid: '#6C3224', hi: '#964C37', shade: '#2E120C' },
+      { base: '#2C323B', mid: '#444E5B', hi: '#717E90', shade: '#181C22' }
+    ];
+    var eyePalettes = [
+      { main: '#257A67', inner: '#6BE2C4', ring: '#0E3B31' },
+      { main: '#2569A8', inner: '#7CC6FF', ring: '#0F2E4F' },
+      { main: '#6E4422', inner: '#C48A47', ring: '#341D0B' },
+      { main: '#466B32', inner: '#9FD16B', ring: '#203614' },
+      { main: '#44587A', inner: '#98B4E0', ring: '#1D283D' },
+      { main: '#8A5624', inner: '#E0A854', ring: '#42260C' }
+    ];
+
+    var sp = skinPalettes[h1 % skinPalettes.length];
+    var hp = hairPalettes[(h1 >>> 3) % hairPalettes.length];
+    var ep = eyePalettes[(h1 >>> 6) % eyePalettes.length];
+    var jawShape = (h1 >>> 9) % 5;
+    var hairStyle = (h1 >>> 12) % 8;
+    var browStyle = (h1 >>> 15) % 5;
+    var exprStyle = (h1 >>> 18) % 4; // 0: confident smirk, 1: intense focus, 2: warm smile, 3: stoic determined
+    var eyeType = (h2) % 3;
+    var noseW = 3.7 + ((h2 >>> 2) % 3) * 0.72;
+    var hasFreckles = ((h2 >>> 5) % 5) === 0 && (h1 % skinPalettes.length) <= 2;
+    var hasDimple = ((h2 >>> 8) % 3) === 0;
+    var hasMole = ((h3 >>> 2) % 5) === 0;
+    var hasBrowNotch = ((h3 >>> 5) % 6) === 0;
+    var isVeteran = (player.age || 24) >= 27;
+    var facialHair = (player.age || 24) >= 23 ? ((h2 >>> 10) % 5) : 0; // 0/4: clean, 1: stubble, 2: goatee, 3: full sculpted beard
 
     var kitPri = (clubKit && clubKit.primary) || pal.homeToken;
     var kitSec = (clubKit && clubKit.secondary) || pal.homeTrim;
-    var kitPat = (clubKit && clubKit.pattern) || 'shoulder-yoke';
-    var mor = typeof player.morale === 'number' ? player.morale : 80;
-    var auraCol = mor >= 75 ? '#2E6F53' : mor >= 55 ? '#C9A44C' : '#C96A53';
 
-    // 1. Clipped Ornate Brushed-Gold Card Interior
+    // 1. Clipped Vibrant Rarity-Tinted RPG Card Interior
     ctx.save();
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(4, 4, w - 8, h - 8, 10) : ctx.rect(4, 4, w - 8, h - 8);
     ctx.clip();
 
-    // Warm antique-gold / dark-botanical stadium arch backdrop
-    var bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.36, 8, w * 0.5, h * 0.52, h * 0.74);
-    bgGrad.addColorStop(0, '#4E4327');
-    bgGrad.addColorStop(0.55, '#25261A');
-    bgGrad.addColorStop(1, '#101A16');
+    var bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.40, 6, w * 0.5, h * 0.54, h * 0.80);
+    bgGrad.addColorStop(0, tier.bgA);
+    bgGrad.addColorStop(0.58, tier.bgB);
+    bgGrad.addColorStop(1, '#070A16');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Botanical/stadium archway ribs & concentric tactical rings
-    ctx.strokeStyle = 'rgba(201, 164, 76, 0.24)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(w / 2, 48, 36, Math.PI, 0);
-    ctx.lineTo(w / 2 + 36, h);
-    ctx.moveTo(w / 2 - 36, 48);
-    ctx.lineTo(w / 2 - 36, h);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(201, 164, 76, 0.12)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.arc(w / 2, 48, 25, Math.PI, 0);
-    ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h);
-    ctx.moveTo(10, 48); ctx.lineTo(w - 10, 48);
-    ctx.stroke();
-
-    // Warm bokeh light orbs
-    [[20, 32, 6], [88, 36, 6.5], [22, 72, 5], [86, 70, 5.5]].forEach(function (o) {
+    // Radiant burst rays + stadium bokeh behind head
+    ctx.save();
+    ctx.translate(w / 2, 58);
+    for (var ray = 0; ray < 14; ray++) {
+      ctx.rotate((Math.PI * 2) / 14);
+      ctx.fillStyle = hexToRgba(tier.accent, 0.06);
       ctx.beginPath();
-      ctx.arc(o[0], o[1], o[2], 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(232, 206, 130, 0.14)';
+      ctx.moveTo(0, 0); ctx.lineTo(-6, -78); ctx.lineTo(6, -78); ctx.closePath();
       ctx.fill();
-    });
+    }
+    ctx.restore();
 
-    // Subtle morale aura glow behind player
-    var halo = ctx.createRadialGradient(w / 2, 50, 6, w / 2, 50, 38);
-    halo.addColorStop(0, hexToRgba(auraCol, 0.32));
+    var halo = ctx.createRadialGradient(w / 2, 56, 8, w / 2, 56, 48);
+    halo.addColorStop(0, tier.glow);
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, w, h);
 
-    var cx = w / 2, cy = 48;
+    var cx = w / 2, cy = 62;
 
-    // 2. Detailed Ink-Outlined Athletic Shoulders & Club Kit Jersey
-    ctx.save();
+    // 2. Sculpted Neck with Sternocleidomastoid Tendon Shading & Tiny Collar Hint
+    var neckGrad = ctx.createLinearGradient(cx - 16, cy + 28, cx + 16, cy + 56);
+    neckGrad.addColorStop(0, sp.shade);
+    neckGrad.addColorStop(0.35, sp.base);
+    neckGrad.addColorStop(0.68, sp.mid);
+    neckGrad.addColorStop(1, sp.deep);
+    ctx.fillStyle = neckGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 42, h);
-    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
-    ctx.lineTo(cx + 15, cy + 20);
-    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
+    ctx.moveTo(cx - 14.5, cy + 27);
+    ctx.lineTo(cx + 14.5, cy + 27);
+    ctx.lineTo(cx + 18, h);
+    ctx.lineTo(cx - 18, h);
     ctx.closePath();
+    ctx.fill();
+
+    // Neck tendon contours + throat hollow shadow
+    ctx.strokeStyle = hexToRgba(sp.shade, 0.65);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, cy + 33); ctx.quadraticCurveTo(cx - 6, cy + 44, cx - 2.5, cy + 52);
+    ctx.moveTo(cx + 9, cy + 33); ctx.quadraticCurveTo(cx + 6, cy + 44, cx + 2.5, cy + 52);
+    ctx.stroke();
+
+    // Cast shadow from jaw onto neck
+    ctx.fillStyle = 'rgba(18, 8, 6, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 34.5, 16, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Minimal club collar accent at very bottom edge
+    ctx.fillStyle = kitPri;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, h);
+    ctx.quadraticCurveTo(cx - 18, h - 18, cx - 14, h - 22);
+    ctx.quadraticCurveTo(cx, h - 10, cx + 14, h - 22);
+    ctx.quadraticCurveTo(cx + 18, h - 18, cx + 26, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = kitSec;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 3. Back Hair Volume (for wavy/curly/fringe styles)
+    if (hairStyle === 2 || hairStyle === 3 || hairStyle === 5) {
+      ctx.fillStyle = hp.shade;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 8, 31.5, 32, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Anatomically Detailed Ears (helix highlight, antihelix ridge, tragus, concha)
+    [-25.5, 25.5].forEach(function (ex) {
+      var side = ex < 0 ? -1 : 1;
+      var earX = cx + ex, earY = cy + 2.2;
+      var eGrad = ctx.createLinearGradient(earX - side * 4, earY - 7, earX + side * 4, earY + 7);
+      eGrad.addColorStop(0, sp.base);
+      eGrad.addColorStop(0.6, sp.mid);
+      eGrad.addColorStop(1, sp.shade);
+      ctx.fillStyle = eGrad;
+      ctx.strokeStyle = '#171212';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(earX, earY, 5.4, 9.0, side * 0.14, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      // Inner concha shadow pocket
+      ctx.fillStyle = hexToRgba(sp.deep, 0.45);
+      ctx.beginPath();
+      ctx.ellipse(earX - side * 1.1, earY + 0.6, 2.5, 4.6, side * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Antihelix ridge + tragus highlight
+      ctx.strokeStyle = hexToRgba(sp.hi, 0.45);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(earX + side * 0.4, earY - 0.5, 3.2, side < 0 ? 2.2 : -1.0, side < 0 ? 4.2 : 1.0);
+      ctx.stroke();
+    });
+
+    // 5. Sculpted Close-Up Head & Jawline Silhouette (5 geometries)
+    var jawW = jawShape === 2 ? 22.8 : jawShape === 1 ? 18.6 : jawShape === 3 ? 17.6 : jawShape === 4 ? 16.8 : 20.2;
+    var chinY = jawShape === 1 ? 34.8 : jawShape === 2 ? 32.2 : jawShape === 4 ? 35.2 : 33.4;
+    var cheekW = jawShape === 3 ? 27.2 : 26.0;
+
+    function traceFacePath() {
+      ctx.beginPath();
+      ctx.moveTo(cx - cheekW, cy - 11);
+      ctx.bezierCurveTo(cx - cheekW - 1, cy + 6, cx - jawW - 1, cy + 20, cx - jawW * 0.56, cy + chinY - 4);
+      ctx.quadraticCurveTo(cx, cy + chinY + 2.2, cx + jawW * 0.56, cy + chinY - 4);
+      ctx.bezierCurveTo(cx + jawW + 1, cy + 20, cx + cheekW + 1, cy + 6, cx + cheekW, cy - 11);
+      ctx.bezierCurveTo(cx + cheekW, cy - 31, cx + 14, cy - 37.5, cx, cy - 37.5);
+      ctx.bezierCurveTo(cx - 14, cy - 37.5, cx - cheekW, cy - 31, cx - cheekW, cy - 11);
+      ctx.closePath();
+    }
+
+    traceFacePath();
+    var faceGrad = ctx.createRadialGradient(cx - 7, cy - 11, 3, cx + 2, cy + 4, 40);
+    faceGrad.addColorStop(0, sp.hi);
+    faceGrad.addColorStop(0.50, sp.base);
+    faceGrad.addColorStop(0.86, sp.mid);
+    faceGrad.addColorStop(1, sp.shade);
+    ctx.fillStyle = faceGrad;
+    ctx.fill();
+
+    // Clip all painterly facial planes & features inside face contour
+    ctx.save();
+    traceFacePath();
     ctx.clip();
 
-    var jGrad = ctx.createLinearGradient(cx - 40, cy + 20, cx + 40, h);
-    jGrad.addColorStop(0, kitPri);
-    jGrad.addColorStop(0.6, kitPri);
-    jGrad.addColorStop(1, kitSec);
-    ctx.fillStyle = jGrad;
-    ctx.fillRect(cx - 44, cy + 18, 88, h);
+    // Directional key-light / cool-shadow plane modeling (left lit, right soft shadow)
+    var rightPlane = ctx.createLinearGradient(cx + 8, cy, cx + 28, cy);
+    rightPlane.addColorStop(0, 'rgba(26, 16, 36, 0)');
+    rightPlane.addColorStop(1, 'rgba(26, 16, 36, 0.30)');
+    ctx.fillStyle = rightPlane;
+    ctx.fillRect(cx + 6, cy - 39, 24, 78);
 
-    ctx.fillStyle = kitSec;
-    if (kitPat === 'vertical-stripes') {
-      for (var sx = cx - 30; sx <= cx + 30; sx += 15) ctx.fillRect(sx, cy + 18, 6, 80);
-    } else if (kitPat === 'diagonal-sash') {
-      ctx.beginPath(); ctx.moveTo(cx - 28, cy + 18); ctx.lineTo(cx - 12, cy + 18); ctx.lineTo(cx + 28, h); ctx.lineTo(cx + 12, h); ctx.closePath(); ctx.fill();
-    } else if (kitPat === 'center-hoop') {
-      ctx.fillRect(cx - 44, cy + 38, 88, 14);
-    } else if (kitPat === 'halves') {
-      ctx.fillRect(cx, cy + 18, 44, 80);
-    }
+    // Subtle stadium floodlight rim-highlight along right jaw & temple edge
+    var rimLight = ctx.createLinearGradient(cx + 21, cy - 12, cx + 27, cy + 12);
+    rimLight.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    rimLight.addColorStop(1, hexToRgba(tier.accent, 0.34));
+    ctx.fillStyle = rimLight;
+    ctx.fillRect(cx + 20, cy - 22, 8, 52);
 
-    // Crisp illustrated sleeve seams & fabric folds
-    ctx.strokeStyle = 'rgba(15, 29, 24, 0.45)';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(cx - 22, cy + 26); ctx.quadraticCurveTo(cx - 26, cy + 44, cx - 28, h);
-    ctx.moveTo(cx + 22, cy + 26); ctx.quadraticCurveTo(cx + 26, cy + 44, cx + 28, h);
-    ctx.stroke();
+    // Temple hollows & buccal (under-cheekbone) athletic sculpting
+    [-1, 1].forEach(function (side) {
+      // Temple shadow
+      var tSh = ctx.createRadialGradient(cx + side * 21, cy - 15, 1, cx + side * 21, cy - 15, 10);
+      tSh.addColorStop(0, 'rgba(34, 16, 12, 0.22)');
+      tSh.addColorStop(1, 'rgba(34, 16, 12, 0)');
+      ctx.fillStyle = tSh;
+      ctx.beginPath(); ctx.arc(cx + side * 21, cy - 15, 10, 0, Math.PI * 2); ctx.fill();
 
-    // Miniature gilded shield crest on left chest
-    ctx.fillStyle = '#C9A44C';
-    ctx.beginPath();
-    ctx.moveTo(cx + 12, cy + 36); ctx.lineTo(cx + 21, cy + 36); ctx.lineTo(cx + 21, cy + 44); ctx.lineTo(cx + 16.5, cy + 48); ctx.lineTo(cx + 12, cy + 44); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#141E1A'; ctx.lineWidth = 1.0; ctx.stroke();
+      // Warm cheek subsurface blush
+      var blushG = ctx.createRadialGradient(cx + side * 14, cy + 7.2, 1, cx + side * 14, cy + 7.2, 10);
+      blushG.addColorStop(0, sp.blush);
+      blushG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = blushG;
+      ctx.beginPath(); ctx.arc(cx + side * 14, cy + 7.2, 10, 0, Math.PI * 2); ctx.fill();
 
-    // Detailed crew collar band
-    ctx.beginPath();
-    ctx.moveTo(cx - 14, cy + 20);
-    ctx.quadraticCurveTo(cx, cy + 34, cx + 14, cy + 20);
-    ctx.lineTo(cx + 12, cy + 17);
-    ctx.quadraticCurveTo(cx, cy + 28, cx - 12, cy + 17);
-    ctx.closePath();
-    ctx.fillStyle = kitPri;
-    ctx.fill();
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.restore();
-
-    // Crisp outer ink outline on shoulders
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 42, h);
-    ctx.quadraticCurveTo(cx - 38, cy + 25, cx - 15, cy + 20);
-    ctx.lineTo(cx + 15, cy + 20);
-    ctx.quadraticCurveTo(cx + 38, cy + 25, cx + 42, h);
-    ctx.stroke();
-
-    // 3. Sculpted Neck, Ears & Illustrated 2D Face
-    ctx.fillStyle = skin;
-    ctx.fillRect(cx - 7.5, cy + 10, 15, 14);
-    ctx.fillStyle = skinShade;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 14.5, 8.5, 5.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 7.5, cy + 12); ctx.lineTo(cx - 8.5, cy + 21);
-    ctx.moveTo(cx + 7.5, cy + 12); ctx.lineTo(cx + 8.5, cy + 21);
-    ctx.stroke();
-
-    // Ears
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.1;
-    [-15.5, 15.5].forEach(function (ex) {
+      // Zygomatic cheekbone highlight plane
+      ctx.fillStyle = 'rgba(255, 246, 236, 0.22)';
       ctx.beginPath();
-      ctx.ellipse(cx + ex, cy + 0.5, 3.2, 5.2, ex < 0 ? -0.1 : 0.1, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-    });
-
-    // Sculpted face contour with clean RPG ink outline
-    ctx.beginPath();
-    ctx.moveTo(cx - 15, cy - 8);
-    ctx.quadraticCurveTo(cx - 15.5, cy + 5, cx - 9.5, cy + 12.5);
-    ctx.quadraticCurveTo(cx, cy + 17.5, cx + 9.5, cy + 12.5);
-    ctx.quadraticCurveTo(cx + 15.5, cy + 5, cx + 15, cy - 8);
-    ctx.quadraticCurveTo(cx + 15, cy - 21, cx, cy - 21);
-    ctx.quadraticCurveTo(cx - 15, cy - 21, cx - 15, cy - 8);
-    ctx.closePath();
-    ctx.fillStyle = skin;
-    ctx.fill();
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-
-    // Subtle natural jawline stubble for mature players (matched to dark-brown hair, low opacity)
-    if (hasLightStubble) {
-      ctx.fillStyle = 'rgba(58, 44, 34, 0.22)';
-      ctx.beginPath();
-      ctx.moveTo(cx - 13, cy + 3);
-      ctx.quadraticCurveTo(cx - 9.5, cy + 12.5, cx, cy + 16.5);
-      ctx.quadraticCurveTo(cx + 9.5, cy + 12.5, cx + 13, cy + 3);
-      ctx.quadraticCurveTo(cx + 7, cy + 10.5, cx, cy + 11.2);
-      ctx.quadraticCurveTo(cx - 7, cy + 10.5, cx - 13, cy + 3);
-      ctx.closePath();
+      ctx.ellipse(cx + side * 14.2, cy + 3.4, 5.2, 2.2, side * 0.28, 0, Math.PI * 2);
       ctx.fill();
-    }
 
-    // Crisp Illustrated Eyes (sclera + iris + pupil + tiny catchlight)
-    [-5.8, 5.8].forEach(function (ox) {
-      ctx.fillStyle = '#F7F4ED';
+      // Subtle under-cheekbone hollow shadow (chiseled look)
+      ctx.strokeStyle = hexToRgba(sp.shade, 0.28);
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(cx + ox, cy - 2.2, 3.4, 2.1, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = eyeCol;
+      ctx.moveTo(cx + side * 21, cy + 7);
+      ctx.quadraticCurveTo(cx + side * 15, cy + 14, cx + side * 11, cy + 17);
+      ctx.stroke();
+
+      // Nasolabial laugh-line contour (stronger for veterans)
+      ctx.strokeStyle = hexToRgba(sp.shade, isVeteran ? 0.36 : 0.18);
+      ctx.lineWidth = 0.95;
       ctx.beginPath();
-      ctx.arc(cx + ox, cy - 2.2, 1.65, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#121514';
-      ctx.beginPath();
-      ctx.arc(cx + ox, cy - 2.2, 0.9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(cx + ox + 0.6, cy - 2.8, 0.55, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#141E1A';
-      ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      ctx.arc(cx + ox, cy - 1.6, 3.5, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.moveTo(cx + side * (noseW + 1.4), cy + 8.5);
+      ctx.quadraticCurveTo(cx + side * (noseW + 5.8), cy + 13.5, cx + side * (noseW + 5.2), cy + 18.8);
       ctx.stroke();
     });
 
-    // Sculpted Brows
-    ctx.strokeStyle = hair;
-    ctx.lineWidth = 1.8;
+    // Forehead brow-ridge highlight & optional veteran expression lines
+    ctx.fillStyle = 'rgba(255, 248, 238, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 2.5, cy - 17.5, 12.5, 4.5, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    if (isVeteran) {
+      ctx.strokeStyle = hexToRgba(sp.shade, 0.26);
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, cy - 20.5); ctx.quadraticCurveTo(cx, cy - 21.8, cx + 9, cy - 20.5);
+      ctx.moveTo(cx - 6.5, cy - 17.8); ctx.quadraticCurveTo(cx, cy - 18.7, cx + 6.5, cy - 17.8);
+      ctx.stroke();
+    }
+
+    // Chin highlight ball
+    ctx.fillStyle = 'rgba(255, 246, 236, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 0.8, cy + chinY - 7.5, 5.0, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Freckles or beauty mark
+    if (hasFreckles) {
+      ctx.fillStyle = 'rgba(130, 72, 42, 0.38)';
+      [[-13, 4.5], [-10, 6.2], [-15, 7.2], [-7.5, 4.2], [7.5, 4.2], [10.2, 6.2], [13.2, 4.8], [15, 7.2], [-2.5, 3.2], [2.5, 3.6], [0.2, 5.2]].forEach(function (f) {
+        ctx.beginPath(); ctx.arc(cx + f[0], cy + f[1], 0.72, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    if (hasMole) {
+      ctx.fillStyle = 'rgba(58, 30, 18, 0.75)';
+      ctx.beginPath(); ctx.arc(cx + (h3 % 2 === 0 ? 12.2 : -11.4), cy + 12.8, 0.95, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 6. Textured Multi-Grain Facial Hair (strictly natural dark hair palette + bristle strokes)
+    if (facialHair === 1) {
+      // Designer stubble with textured micro-dots
+      ctx.fillStyle = hexToRgba(hp.shade, 0.20);
+      ctx.beginPath();
+      ctx.moveTo(cx - 23.5, cy + 9);
+      ctx.quadraticCurveTo(cx - 18, cy + 28, cx, cy + chinY + 2);
+      ctx.quadraticCurveTo(cx + 18, cy + 28, cx + 23.5, cy + 9);
+      ctx.quadraticCurveTo(cx + 13, cy + 21, cx, cy + 20.5);
+      ctx.quadraticCurveTo(cx - 13, cy + 21, cx - 23.5, cy + 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = hexToRgba(hp.base, 0.38);
+      for (var stI = 0; stI < 44; stI++) {
+        var ang = ((stI * 37) % 180) * (Math.PI / 180);
+        var rad = 12 + ((stI * 19) % 10);
+        var sx = cx + Math.cos(ang) * rad * 1.05;
+        var sy = cy + 15 + Math.sin(ang) * rad * 0.85;
+        ctx.fillRect(sx, sy, 0.85, 1.15);
+      }
+    } else if (facialHair === 2) {
+      // Sculpted Goatee + Mustache + Grain Strokes
+      ctx.fillStyle = hexToRgba(hp.base, 0.84);
+      ctx.beginPath();
+      ctx.moveTo(cx - 9.2, cy + 15.2);
+      ctx.quadraticCurveTo(cx, cy + 12.0, cx + 9.2, cy + 15.2);
+      ctx.quadraticCurveTo(cx + 10.6, cy + 29, cx, cy + chinY + 1.5);
+      ctx.quadraticCurveTo(cx - 10.6, cy + 29, cx - 9.2, cy + 15.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = sp.base;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 18.2, 6.8, 3.3, 0, 0, Math.PI * 2); ctx.fill();
+      // Soul patch + bristle highlight
+      ctx.fillStyle = hp.base;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 23.2, 2.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hexToRgba(hp.hi, 0.45);
+      ctx.lineWidth = 0.7;
+      for (var gI = -6; gI <= 6; gI += 2.4) {
+        ctx.beginPath(); ctx.moveTo(cx + gI, cy + 25.5); ctx.lineTo(cx + gI * 0.85, cy + 31.5); ctx.stroke();
+      }
+    } else if (facialHair === 3) {
+      // Full Groomed Athletic Beard with directional hair texture
+      ctx.fillStyle = hexToRgba(hp.base, 0.88);
+      ctx.beginPath();
+      ctx.moveTo(cx - 24.5, cy + 6);
+      ctx.quadraticCurveTo(cx - 20.5, cy + 28, cx, cy + chinY + 2.5);
+      ctx.quadraticCurveTo(cx + 20.5, cy + 28, cx + 24.5, cy + 6);
+      ctx.lineTo(cx + 19.5, cy + 11.5);
+      ctx.quadraticCurveTo(cx + 11.5, cy + 16, cx + 7.5, cy + 14.0);
+      ctx.quadraticCurveTo(cx, cy + 12.2, cx - 7.5, cy + 14.0);
+      ctx.quadraticCurveTo(cx - 11.5, cy + 16, cx - 19.5, cy + 11.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = sp.base;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 18.2, 7.2, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hp.base;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 23.2, 2.5, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      // Layered beard grain strokes
+      ctx.strokeStyle = hexToRgba(hp.hi, 0.36);
+      ctx.lineWidth = 0.75;
+      for (var bI = -16; bI <= 16; bI += 3.2) {
+        ctx.beginPath();
+        ctx.moveTo(cx + bI, cy + 22 + Math.abs(bI) * 0.15);
+        ctx.lineTo(cx + bI * 0.88, cy + 30 + (16 - Math.abs(bI)) * 0.2);
+        ctx.stroke();
+      }
+    }
+
+    // 7. ULTRA-DETAILED EYES (sockets, eyelid folds, tear ducts, radial iris fibers, 3 catchlights, lashes)
+    var eyeH = eyeType === 1 ? 4.0 : eyeType === 2 ? 2.9 : 3.4;
+    var eyeW = eyeType === 2 ? 6.4 : 6.0;
+    [-10.4, 10.4].forEach(function (ox) {
+      var side = ox < 0 ? -1 : 1;
+      var ex = cx + ox, ey = cy - 3.6;
+
+      // Deep eye-socket ambient occlusion
+      var sock = ctx.createRadialGradient(ex, ey - 1.2, 1.5, ex, ey, 10.5);
+      sock.addColorStop(0, 'rgba(34, 18, 12, 0.28)');
+      sock.addColorStop(1, 'rgba(34, 18, 12, 0)');
+      ctx.fillStyle = sock;
+      ctx.beginPath(); ctx.ellipse(ex, ey - 0.5, 9.6, 6.8, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Brow-bone highlight strip directly above eyelid
+      ctx.strokeStyle = 'rgba(255, 246, 236, 0.22)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW * 0.7, ey - eyeH * 1.9);
+      ctx.quadraticCurveTo(ex + side * 1.5, ey - eyeH * 2.3, ex + eyeW * 0.9, ey - eyeH * 1.6);
+      ctx.stroke();
+
+      // Upper eyelid crease fold
+      ctx.strokeStyle = hexToRgba(sp.deep, 0.65);
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW * 0.95, ey - eyeH * 0.75);
+      ctx.quadraticCurveTo(ex, ey - eyeH * 2.0, ex + eyeW * 0.95, ey - eyeH * 0.65);
+      ctx.stroke();
+
+      // Sclera almond clip
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW, ey + 0.3);
+      ctx.quadraticCurveTo(ex, ey - eyeH * 1.52, ex + eyeW, ey + 0.2);
+      ctx.quadraticCurveTo(ex, ey + eyeH * 1.20, ex - eyeW, ey + 0.3);
+      ctx.closePath();
+
+      var sclGrad = ctx.createLinearGradient(ex, ey - eyeH, ex, ey + eyeH);
+      sclGrad.addColorStop(0, '#DCE0E8');
+      sclGrad.addColorStop(0.35, '#FAF8F2');
+      sclGrad.addColorStop(1, '#EFECE6');
+      ctx.fillStyle = sclGrad;
+      ctx.fill();
+      ctx.clip();
+
+      // Pink inner tear-duct corner (caruncle)
+      var tearX = ex - side * (eyeW - 0.8);
+      ctx.fillStyle = 'rgba(218, 124, 118, 0.75)';
+      ctx.beginPath(); ctx.arc(tearX, ey + 0.3, 1.5, 0, Math.PI * 2); ctx.fill();
+
+      // Upper eyelid shadow cast onto eyeball
+      ctx.fillStyle = 'rgba(24, 28, 42, 0.22)';
+      ctx.fillRect(ex - eyeW, ey - eyeH * 1.55, eyeW * 2, eyeH * 0.82);
+
+      // Multi-layered Iris with dark limbal ring + radial starburst fibers
+      var irR = eyeH * 0.98;
+      var irGrad = ctx.createRadialGradient(ex, ey + 0.2, irR * 0.2, ex, ey + 0.2, irR);
+      irGrad.addColorStop(0, ep.inner);
+      irGrad.addColorStop(0.65, ep.main);
+      irGrad.addColorStop(1, ep.ring);
+      ctx.fillStyle = irGrad;
+      ctx.beginPath(); ctx.arc(ex, ey + 0.1, irR, 0, Math.PI * 2); ctx.fill();
+
+      // 8 delicate radial iris fibers
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 0.55;
+      for (var fAng = 0; fAng < 8; fAng++) {
+        var a = (fAng * Math.PI) / 4 + 0.2;
+        ctx.beginPath();
+        ctx.moveTo(ex + Math.cos(a) * irR * 0.45, ey + 0.1 + Math.sin(a) * irR * 0.45);
+        ctx.lineTo(ex + Math.cos(a) * irR * 0.90, ey + 0.1 + Math.sin(a) * irR * 0.90);
+        ctx.stroke();
+      }
+
+      // Dark limbal outer ring
+      ctx.strokeStyle = ep.ring;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath(); ctx.arc(ex, ey + 0.1, irR, 0, Math.PI * 2); ctx.stroke();
+
+      // Lower iris bright crescent refraction
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+      ctx.beginPath(); ctx.arc(ex, ey + irR * 0.42, irR * 0.42, 0, Math.PI * 2); ctx.fill();
+
+      // Deep Pupil
+      ctx.fillStyle = '#090B0E';
+      ctx.beginPath(); ctx.arc(ex, ey, irR * 0.48, 0, Math.PI * 2); ctx.fill();
+
+      // Dual Stadium Floodlight Specular Catchlights
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(ex + 1.15, ey - 1.05, 1.0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex - 1.0, ey + 0.95, 0.46, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Crisp tapered upper lash line + outer wing
+      ctx.strokeStyle = '#121014';
+      ctx.lineWidth = 1.85;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW - 0.3, ey + 0.3);
+      ctx.quadraticCurveTo(ex, ey - eyeH * 1.54, ex + eyeW + side * 0.8, ey + 0.05);
+      ctx.stroke();
+
+      // Lower waterline & subtle lower lid rim
+      ctx.strokeStyle = 'rgba(255, 232, 224, 0.45)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW * 0.7, ey + 0.8);
+      ctx.quadraticCurveTo(ex, ey + eyeH * 1.18, ex + eyeW * 0.7, ey + 0.7);
+      ctx.stroke();
+
+      ctx.strokeStyle = hexToRgba(sp.shade, 0.62);
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW * 0.8, ey + 1.2);
+      ctx.quadraticCurveTo(ex, ey + eyeH * 1.38, ex + eyeW * 0.8, ey + 1.1);
+      ctx.stroke();
+
+      // Under-eye athletic contour + veteran crow's feet
+      ctx.strokeStyle = hexToRgba(sp.shade, 0.32);
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 4.2, ey + eyeH + 2.0);
+      ctx.quadraticCurveTo(ex, ey + eyeH + 3.4, ex + side * 4.8, ey + eyeH + 1.5);
+      ctx.stroke();
+      if (isVeteran) {
+        ctx.beginPath();
+        ctx.moveTo(ex + side * (eyeW + 0.6), ey + 0.2);
+        ctx.lineTo(ex + side * (eyeW + 3.0), ey - 0.8);
+        ctx.moveTo(ex + side * (eyeW + 0.5), ey + 1.3);
+        ctx.lineTo(ex + side * (eyeW + 2.8), ey + 1.8);
+        ctx.stroke();
+      }
+    });
+
+    // 8. Individual-Hair Layered Eyebrows (base shape + 10 directional hair strokes + optional notch)
+    [-1, 1].forEach(function (side) {
+      var bx1 = cx + side * 4.0;
+      var bx2 = cx + side * 17.0;
+      var by1 = browStyle === 2 ? cy - 9.0 : browStyle === 4 ? cy - 8.4 : cy - 10.2;
+      var byMid = browStyle === 0 ? cy - 13.4 : browStyle === 1 ? cy - 12.5 : browStyle === 2 ? cy - 10.6 : cy - 12.8;
+      var by2 = browStyle === 3 ? cy - 11.4 : cy - 9.8;
+      var thick = browStyle === 1 ? 3.0 : browStyle === 2 ? 2.6 : 2.2;
+
+      // Soft brow shadow base
+      ctx.strokeStyle = hexToRgba(hp.base, 0.85);
+      ctx.lineWidth = thick;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx1, by1);
+      ctx.quadraticCurveTo(cx + side * 10.6, byMid, bx2, by2);
+      ctx.stroke();
+
+      // 10 fine individual brow hair strokes
+      ctx.strokeStyle = hexToRgba(hp.shade, 0.85);
+      ctx.lineWidth = 0.85;
+      for (var bi = 0; bi <= 9; bi++) {
+        var tB = bi / 9;
+        var pxB = (1 - tB) * (1 - tB) * bx1 + 2 * (1 - tB) * tB * (cx + side * 10.6) + tB * tB * bx2;
+        var pyB = (1 - tB) * (1 - tB) * by1 + 2 * (1 - tB) * tB * byMid + tB * tB * by2;
+        ctx.beginPath();
+        ctx.moveTo(pxB - side * 0.8, pyB + 1.1);
+        ctx.lineTo(pxB + side * 1.1, pyB - 1.2);
+        ctx.stroke();
+      }
+      // Subtle top highlight sheen
+      ctx.strokeStyle = hexToRgba(hp.hi, 0.55);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(bx1 + side * 1.2, by1 - 0.6);
+      ctx.quadraticCurveTo(cx + side * 10.6, byMid - 0.7, bx2 - side * 1.2, by2 - 0.5);
+      ctx.stroke();
+
+      // Optional stylish eyebrow scar/notch on left brow
+      if (hasBrowNotch && side === -1) {
+        ctx.strokeStyle = sp.base;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 12.2, cy - 13.8);
+        ctx.lineTo(cx - 11.4, cy - 10.2);
+        ctx.stroke();
+      }
+    });
+
+    // 9. Sculpted 3D Nose (dual side planes, ridge highlight, tip dot, alar wings, nostrils, philtrum)
+    // Right nose side shadow plane
+    ctx.fillStyle = hexToRgba(sp.shade, 0.42);
+    ctx.beginPath();
+    ctx.moveTo(cx + 0.8, cy - 4.2);
+    ctx.lineTo(cx + 3.8, cy + 6.4);
+    ctx.quadraticCurveTo(cx + 1.4, cy + 9.4, cx - 2.4, cy + 7.8);
+    ctx.lineTo(cx - 0.4, cy - 4.2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft left bridge contour
+    ctx.strokeStyle = hexToRgba(sp.shade, 0.28);
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(cx - 1.8, cy - 3.0);
+    ctx.lineTo(cx - 2.6, cy + 5.6);
+    ctx.stroke();
+
+    // Bright nose bridge ridge + rounded tip specular highlight
+    ctx.strokeStyle = 'rgba(255, 248, 240, 0.42)';
+    ctx.lineWidth = 1.7;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 9.5, cy - 6.2); ctx.quadraticCurveTo(cx - 5.8, cy - 7.8, cx - 2.3, cy - 6.4);
-    ctx.moveTo(cx + 2.3, cy - 6.4); ctx.quadraticCurveTo(cx + 5.8, cy - 7.8, cx + 9.5, cy - 6.2);
+    ctx.moveTo(cx - 0.6, cy - 2.6);
+    ctx.lineTo(cx - 0.8, cy + 5.4);
     ctx.stroke();
 
-    // Nose & Confident Mouth
-    ctx.strokeStyle = skinShade;
+    ctx.fillStyle = 'rgba(255, 250, 244, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 0.5, cy + 6.2, 2.0, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted alar wings & underside nose curve
+    ctx.strokeStyle = sp.deep;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(cx - 0.6, cy - 2); ctx.lineTo(cx - 1.3, cy + 3.6);
-    ctx.quadraticCurveTo(cx, cy + 4.8, cx + 1.6, cy + 3.6);
+    ctx.moveTo(cx - noseW - 0.5, cy + 5.8);
+    ctx.quadraticCurveTo(cx - noseW - 0.8, cy + 8.4, cx - noseW * 0.4, cy + 8.9);
+    ctx.quadraticCurveTo(cx, cy + 9.6, cx + noseW * 0.4, cy + 8.9);
+    ctx.quadraticCurveTo(cx + noseW + 0.8, cy + 8.4, cx + noseW + 0.5, cy + 5.8);
     ctx.stroke();
 
-    ctx.strokeStyle = '#734538';
-    ctx.lineWidth = 1.4;
+    // Crisp dark nostrils
+    ctx.fillStyle = 'rgba(32, 14, 10, 0.62)';
+    ctx.beginPath(); ctx.ellipse(cx - noseW * 0.52, cy + 7.8, 1.45, 0.78, -0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + noseW * 0.52, cy + 7.8, 1.45, 0.78, 0.22, 0, Math.PI * 2); ctx.fill();
+
+    // Philtrum columns & center dimple
+    ctx.strokeStyle = hexToRgba(sp.hi, 0.28);
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.moveTo(cx - 4.4, cy + 8.0);
-    ctx.quadraticCurveTo(cx, cy + 9.4, cx + 4.5, cy + 7.9);
+    ctx.moveTo(cx - 1.8, cy + 9.6); ctx.lineTo(cx - 2.2, cy + 14.5);
+    ctx.moveTo(cx + 1.8, cy + 9.6); ctx.lineTo(cx + 2.2, cy + 14.5);
     ctx.stroke();
 
-    // 4. Layered Stylized Hair (always rich natural hair color + clean ink outline)
-    ctx.fillStyle = hair;
-    ctx.strokeStyle = '#141E1A';
-    ctx.lineWidth = 1.25;
-    if (hairStyle === 2) {
+    // 10. Detailed Mouth (cupid's bow, corner shadows, teeth peek on smile, glossy lower lip)
+    var mouthY = cy + 17.6;
+    var mW = exprStyle === 2 ? 9.6 : exprStyle === 0 ? 8.6 : 8.0;
+    var leftLift = exprStyle === 2 ? -1.5 : exprStyle === 0 ? -0.2 : 0.4;
+    var rightLift = exprStyle === 2 ? -1.5 : exprStyle === 0 ? -2.2 : 0.4;
+
+    // Upper lip (shadowed cupid's bow)
+    ctx.fillStyle = sp.lipB;
+    ctx.beginPath();
+    ctx.moveTo(cx - mW, mouthY + leftLift);
+    ctx.quadraticCurveTo(cx - mW * 0.36, mouthY - 3.1, cx, mouthY - 1.4);
+    ctx.quadraticCurveTo(cx + mW * 0.36, mouthY - 3.1, cx + mW, mouthY + rightLift);
+    ctx.quadraticCurveTo(cx, mouthY + 0.9, cx - mW, mouthY + leftLift);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lower lip fullness with gradient
+    var lipGrad = ctx.createLinearGradient(cx, mouthY, cx, mouthY + 5);
+    lipGrad.addColorStop(0, sp.lipA);
+    lipGrad.addColorStop(1, sp.lipB);
+    ctx.fillStyle = lipGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - mW * 0.88, mouthY + leftLift + 0.4);
+    ctx.quadraticCurveTo(cx, mouthY + 4.8, cx + mW * 0.88, mouthY + rightLift + 0.4);
+    ctx.quadraticCurveTo(cx, mouthY + 0.7, cx - mW * 0.88, mouthY + leftLift + 0.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle upper teeth glint on warm smile expression
+    if (exprStyle === 2) {
+      ctx.fillStyle = '#F6F4EE';
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 15.5, 16, 9, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      [[cx - 9, cy - 16, 6.5], [cx + 9, cy - 16, 6.5], [cx, cy - 19, 7.8], [cx - 13.5, cy - 9.5, 4.6], [cx + 13.5, cy - 9.5, 4.6]].forEach(function (c) {
-        ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2); ctx.fill();
-      });
-    } else {
-      ctx.beginPath();
-      if (hairStyle === 0) {
-        ctx.moveTo(cx - 16, cy - 4);
-        ctx.quadraticCurveTo(cx - 17, cy - 22.5, cx - 2, cy - 24);
-        ctx.quadraticCurveTo(cx + 16, cy - 24, cx + 16, cy - 4.5);
-        ctx.quadraticCurveTo(cx + 9, cy - 12.5, cx - 3, cy - 11.5);
-        ctx.quadraticCurveTo(cx - 12, cy - 10.5, cx - 16, cy - 4);
-      } else if (hairStyle === 1) {
-        ctx.moveTo(cx - 16.5, cy - 3.5);
-        ctx.quadraticCurveTo(cx - 16, cy - 24, cx + 3.5, cy - 23.5);
-        ctx.quadraticCurveTo(cx + 17.5, cy - 21.5, cx + 16, cy - 4);
-        ctx.quadraticCurveTo(cx + 6, cy - 13.5, cx - 5.5, cy - 10.5);
-        ctx.quadraticCurveTo(cx - 12, cy - 11, cx - 16.5, cy - 3.5);
-      } else {
-        ctx.moveTo(cx - 16, cy - 3.5);
-        ctx.quadraticCurveTo(cx - 17.5, cy - 25, cx, cy - 24.5);
-        ctx.quadraticCurveTo(cx + 17.5, cy - 25, cx + 16, cy - 3.5);
-        ctx.quadraticCurveTo(cx + 10, cy - 13.5, cx, cy - 12.5);
-        ctx.quadraticCurveTo(cx - 10, cy - 13.5, cx - 16, cy - 3.5);
-      }
+      ctx.moveTo(cx - mW * 0.56, mouthY - 0.1);
+      ctx.quadraticCurveTo(cx, mouthY + 1.5, cx + mW * 0.56, mouthY - 0.1);
+      ctx.quadraticCurveTo(cx, mouthY - 0.3, cx - mW * 0.56, mouthY - 0.1);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // Glossy lower lip highlight + vertical micro-lines
+    ctx.fillStyle = 'rgba(255, 242, 236, 0.44)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 0.6, mouthY + 2.3, 3.6, 1.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp mouth parting line + corner dimple accents
+    ctx.strokeStyle = 'rgba(38, 14, 12, 0.78)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - mW, mouthY + leftLift);
+    ctx.quadraticCurveTo(cx, mouthY + 0.8, cx + mW, mouthY + rightLift);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(42, 16, 12, 0.45)';
+    ctx.beginPath(); ctx.arc(cx - mW - 0.3, mouthY + leftLift, 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + mW + 0.3, mouthY + rightLift, 0.9, 0, Math.PI * 2); ctx.fill();
+
+    // Labiomental (under-lip) shadow crease
+    ctx.strokeStyle = hexToRgba(sp.deep, 0.55);
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.8, mouthY + 6.0);
+    ctx.quadraticCurveTo(cx, mouthY + 7.6, cx + 4.8, mouthY + 6.0);
+    ctx.stroke();
+
+    if (hasDimple) {
+      ctx.strokeStyle = hexToRgba(sp.shade, 0.52);
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.arc(cx - mW - 3.4, mouthY + 0.4, 2.3, -0.75, 0.75);
       ctx.stroke();
     }
 
+    ctx.restore(); // end face clip
+
+    // Crisp RPG ink contour around the face
+    traceFacePath();
+    ctx.strokeStyle = '#141114';
+    ctx.lineWidth = 1.45;
+    ctx.stroke();
+
+    // 11. 8 Layered Multi-Strand Hairstyles + Tapered Temple Sideburns
+    ctx.save();
+    // Soft temple sideburns
+    ctx.fillStyle = hexToRgba(hp.base, 0.88);
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, cy - 10); ctx.lineTo(cx - 22.5, cy - 8); ctx.lineTo(cx - 24, cy + 2); ctx.lineTo(cx - 26, cy - 1); ctx.closePath();
+    ctx.moveTo(cx + 26, cy - 10); ctx.lineTo(cx + 22.5, cy - 8); ctx.lineTo(cx + 24, cy + 2); ctx.lineTo(cx + 26, cy - 1); ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = hp.base;
+    ctx.strokeStyle = '#0F0D12';
+    ctx.lineWidth = 1.3;
+
+    if (hairStyle === 0) {
+      // Textured Athletic Quiff
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 8);
+      ctx.bezierCurveTo(cx - 29, cy - 34, cx - 12, cy - 47, cx + 4, cy - 45);
+      ctx.bezierCurveTo(cx + 23, cy - 43, cx + 28, cy - 26, cx + 26, cy - 8);
+      ctx.quadraticCurveTo(cx + 21, cy - 20, cx + 10, cy - 22);
+      ctx.quadraticCurveTo(cx - 4, cy - 19.5, cx - 16, cy - 24);
+      ctx.quadraticCurveTo(cx - 22, cy - 18, cx - 26, cy - 8);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (hairStyle === 1) {
+      // Classic Side-Part Taper
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 6);
+      ctx.bezierCurveTo(cx - 28, cy - 36, cx - 6, cy - 44, cx + 12, cy - 42);
+      ctx.bezierCurveTo(cx + 28, cy - 38, cx + 28, cy - 20, cx + 26, cy - 6);
+      ctx.quadraticCurveTo(cx + 20, cy - 22, cx + 4, cy - 23);
+      ctx.quadraticCurveTo(cx - 12, cy - 17, cx - 20, cy - 21);
+      ctx.quadraticCurveTo(cx - 24, cy - 14, cx - 26, cy - 6);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (hairStyle === 2) {
+      // Wavy Flow
+      ctx.beginPath();
+      ctx.moveTo(cx - 27, cy - 2);
+      ctx.bezierCurveTo(cx - 32, cy - 32, cx - 14, cy - 46, cx, cy - 44);
+      ctx.bezierCurveTo(cx + 16, cy - 46, cx + 32, cy - 32, cx + 27, cy - 2);
+      ctx.quadraticCurveTo(cx + 20, cy - 18, cx + 8, cy - 22);
+      ctx.quadraticCurveTo(cx, cy - 16, cx - 10, cy - 22);
+      ctx.quadraticCurveTo(cx - 20, cy - 16, cx - 27, cy - 2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (hairStyle === 3) {
+      // Tight Curly Crop
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 27, 25, 14, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      [[-18, -24, 8], [-9, -32, 9], [0, -35, 9.5], [10, -32, 9], [18, -24, 8], [-22, -16, 6.5], [22, -16, 6.5], [-4, -27, 7], [6, -27, 7]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(cx + c[0], cy + c[1], c[2], 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (hairStyle === 4) {
+      // Swept-Back Undercut
+      ctx.beginPath();
+      ctx.moveTo(cx - 24, cy - 12);
+      ctx.bezierCurveTo(cx - 24, cy - 36, cx - 8, cy - 45, cx, cy - 45);
+      ctx.bezierCurveTo(cx + 10, cy - 45, cx + 25, cy - 36, cx + 24, cy - 12);
+      ctx.quadraticCurveTo(cx + 14, cy - 25, cx, cy - 24);
+      ctx.quadraticCurveTo(cx - 14, cy - 25, cx - 24, cy - 12);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (hairStyle === 5) {
+      // Messy Forward Fringe
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 6);
+      ctx.bezierCurveTo(cx - 28, cy - 36, cx - 8, cy - 44, cx, cy - 43);
+      ctx.bezierCurveTo(cx + 10, cy - 44, cx + 28, cy - 36, cx + 26, cy - 6);
+      ctx.lineTo(cx + 18, cy - 17);
+      ctx.lineTo(cx + 10, cy - 13);
+      ctx.lineTo(cx + 2, cy - 19);
+      ctx.lineTo(cx - 6, cy - 13);
+      ctx.lineTo(cx - 15, cy - 18);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (hairStyle === 6) {
+      // Slicked-Back Pompadour
+      ctx.beginPath();
+      ctx.moveTo(cx - 25, cy - 11);
+      ctx.bezierCurveTo(cx - 27, cy - 38, cx - 10, cy - 48, cx + 6, cy - 46);
+      ctx.bezierCurveTo(cx + 22, cy - 44, cx + 27, cy - 30, cx + 25, cy - 11);
+      ctx.quadraticCurveTo(cx + 14, cy - 24, cx - 2, cy - 25);
+      ctx.quadraticCurveTo(cx - 16, cy - 24, cx - 25, cy - 11);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      // Crisp Short Athletic Fade
+      ctx.beginPath();
+      ctx.moveTo(cx - 25, cy - 12);
+      ctx.bezierCurveTo(cx - 26, cy - 33, cx - 12, cy - 40, cx, cy - 40);
+      ctx.bezierCurveTo(cx + 12, cy - 40, cx + 26, cy - 33, cx + 25, cy - 12);
+      ctx.quadraticCurveTo(cx + 14, cy - 24, cx, cy - 23.5);
+      ctx.quadraticCurveTo(cx - 14, cy - 24, cx - 25, cy - 12);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+
+    // Layered Multi-Strand Hair Depth & Specular Crown Ribbons
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = hexToRgba(hp.shade, 0.65);
+    ctx.lineWidth = 1.25;
+    for (var ds = -14; ds <= 14; ds += 4.6) {
+      ctx.beginPath();
+      ctx.moveTo(cx + ds, cy - 24);
+      ctx.quadraticCurveTo(cx + ds * 0.7, cy - 33, cx + ds * 0.45, cy - 40);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = hexToRgba(hp.hi, 0.78);
+    ctx.lineWidth = 1.55;
+    ctx.beginPath();
+    ctx.moveTo(cx - 16, cy - 30); ctx.quadraticCurveTo(cx - 3, cy - 38, cx + 12, cy - 31);
+    ctx.moveTo(cx - 11, cy - 26); ctx.quadraticCurveTo(cx + 2, cy - 32, cx + 15, cy - 26);
+    ctx.moveTo(cx - 6, cy - 36); ctx.quadraticCurveTo(cx + 4, cy - 41, cx + 13, cy - 36);
+    ctx.stroke();
     ctx.restore();
 
-    // 5. Ornate Brushed-Gold Beveled Frame with Side Flanges (Mockup Signature Look)
-    var rimGrad = ctx.createLinearGradient(0, 0, w, h);
-    rimGrad.addColorStop(0, '#F5E0A3');
-    rimGrad.addColorStop(0.45, '#C9A44C');
-    rimGrad.addColorStop(0.75, '#99752A');
-    rimGrad.addColorStop(1, '#E8CE82');
+    ctx.restore(); // end card interior clip
 
-    // Outer frame
+    // 12. Elaborate Colorful Rarity-Tinted Beveled RPG Frame with Corner Accents
+    var rimGrad = ctx.createLinearGradient(0, 0, w, h);
+    rimGrad.addColorStop(0, tier.rimA);
+    rimGrad.addColorStop(0.45, tier.rimB);
+    rimGrad.addColorStop(0.75, '#99752A');
+    rimGrad.addColorStop(1, tier.rimA);
+
     ctx.strokeStyle = rimGrad;
-    ctx.lineWidth = 3.0;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(3, 3, w - 6, h - 6, 10) : ctx.rect(3, 3, w - 6, h - 6);
     ctx.stroke();
 
-    // Left & Right decorative brushed-gold side notches/flanges
+    // Left & Right beveled gem flanges
     ctx.fillStyle = rimGrad;
     ctx.beginPath();
     ctx.moveTo(2, 46); ctx.lineTo(7, 51); ctx.lineTo(7, 74); ctx.lineTo(2, 79); ctx.closePath();
@@ -2317,29 +3003,29 @@ window.Meadowline = window.Meadowline || {};
     ctx.fill();
 
     // Top-Left Position Shield Pill
-    ctx.fillStyle = '#121D18';
-    ctx.strokeStyle = '#C9A44C';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = 'rgba(12, 16, 36, 0.94)';
+    ctx.strokeStyle = tier.rimB;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(7, 7, 30, 17, 7) : ctx.rect(7, 7, 30, 17);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#F5E0A3';
+    ctx.fillStyle = tier.rimA;
     ctx.font = '700 9px "JetBrains Mono", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(player.pos || 'MID', 22, 15.8);
 
     // Top-Right Level Gem Pill
-    ctx.fillStyle = '#121D18';
-    ctx.strokeStyle = '#C9A44C';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = 'rgba(12, 16, 36, 0.94)';
+    ctx.strokeStyle = tier.rimB;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(w - 33, 7, 26, 17, 7) : ctx.rect(w - 33, 7, 26, 17);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#F5E0A3';
+    ctx.fillStyle = tier.rimA;
     ctx.fillText('L' + (player.level || 1), w - 20, 15.8);
 
     // Bottom Beveled OVR Shield Plaque
-    ctx.fillStyle = '#111A16';
+    ctx.fillStyle = 'rgba(10, 14, 34, 0.96)';
     ctx.strokeStyle = rimGrad;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -2349,7 +3035,7 @@ window.Meadowline = window.Meadowline || {};
     ctx.lineTo(w / 2 - 38, h - 4);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#F5E0A3';
+    ctx.fillStyle = tier.rimA;
     ctx.font = '700 11px "JetBrains Mono", monospace';
     ctx.fillText(ovr + ' OVR', w / 2, h - 12.2);
 
@@ -2449,12 +3135,12 @@ window.Meadowline = window.Meadowline || {};
     var info = this.state || {};
     var weather = info.weatherId || 'clear';
 
-    // 1. Twilight Botanical Clubhouse Wall & Slatted Timber Backdrop
+    // 1. Vibrant Champions Night Clubhouse Wall (Royal Indigo & Electric Violet)
     var wallGrad = ctx.createLinearGradient(0, 0, 0, h);
     if (pal.dark) {
-      wallGrad.addColorStop(0, '#0D1412');
-      wallGrad.addColorStop(0.55, '#141E1B');
-      wallGrad.addColorStop(1, '#101815');
+      wallGrad.addColorStop(0, '#0C1130');
+      wallGrad.addColorStop(0.55, '#1A1846');
+      wallGrad.addColorStop(1, '#121538');
     } else {
       wallGrad.addColorStop(0, '#E3DDD1');
       wallGrad.addColorStop(0.55, '#ECE7DC');
@@ -2637,4 +3323,160 @@ window.Meadowline = window.Meadowline || {};
   };
 
   M.ClubhouseRenderer = ClubhouseRenderer;
+
+  /* ========================================================================
+     9. PHASE 20: ANIMATED COLORFUL RPG STADIUM OPENING HERO CANVAS
+     ======================================================================== */
+  function HomeHeroRenderer(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.rafId = null;
+    this.motes = [];
+    for (var i = 0; i < 36; i++) {
+      this.motes.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.1 + Math.random() * 2.2,
+        vy: -0.014 - Math.random() * 0.022,
+        vx: (Math.random() - 0.5) * 0.012,
+        hue: i % 3 === 0 ? '#FFE28A' : i % 3 === 1 ? '#5EEAD4' : '#C084FC',
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  HomeHeroRenderer.prototype.start = function () {
+    if (this.rafId) return;
+    var self = this;
+    function loop(ts) {
+      self._draw(ts / 1000);
+      self.rafId = requestAnimationFrame(loop);
+    }
+    this.rafId = requestAnimationFrame(loop);
+  };
+
+  HomeHeroRenderer.prototype.stop = function () {
+    if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+  };
+
+  HomeHeroRenderer.prototype._draw = function (t) {
+    var canvas = this.canvas;
+    var ctx = this.ctx;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(320, Math.round(rect.width || 960));
+    var h = Math.max(200, Math.round(rect.height || 260));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // 1. Elaborate Champions Night Sky (Deep Royal Indigo -> Electric Violet -> Magenta Horizon)
+    var sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#0B0F2E');
+    sky.addColorStop(0.38, '#211955');
+    sky.addColorStop(0.72, '#4A1D6E');
+    sky.addColorStop(1, '#1B1442');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Vivid Aurora / Stadium Sunset Glow (Solar Gold + Magenta + Electric Cyan)
+    var sun = ctx.createRadialGradient(w * 0.5, h * 0.62, 10, w * 0.5, h * 0.62, w * 0.52);
+    sun.addColorStop(0, 'rgba(251, 191, 36, 0.52)');
+    sun.addColorStop(0.36, 'rgba(236, 72, 153, 0.34)');
+    sun.addColorStop(0.70, 'rgba(56, 189, 248, 0.24)');
+    sun.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Sweeping Colorful Stadium Floodlight Cones (Gold, Cyan, Magenta)
+    var towers = [w * 0.14, w * 0.34, w * 0.66, w * 0.86];
+    var beamCols = ['rgba(253, 224, 71, 0.30)', 'rgba(56, 189, 248, 0.30)', 'rgba(244, 114, 182, 0.28)', 'rgba(253, 224, 71, 0.30)'];
+    towers.forEach(function (tx, idx) {
+      var sway = Math.sin(t * 0.7 + idx * 1.4) * 16;
+      var beam = ctx.createLinearGradient(tx, 16, tx + sway, h * 0.88);
+      beam.addColorStop(0, beamCols[idx % beamCols.length]);
+      beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(tx - 6, 18);
+      ctx.lineTo(tx + 6, 18);
+      ctx.lineTo(tx + 72 + sway, h);
+      ctx.lineTo(tx - 72 + sway, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Floodlight lamp cluster
+      ctx.fillStyle = '#FFF6D6';
+      ctx.beginPath();
+      ctx.arc(tx, 18, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 3. Iconic Grand Stadium Silhouette Arch & Tiered Bowl
+    ctx.strokeStyle = 'rgba(246, 206, 110, 0.48)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.06, h * 0.66);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.08, w * 0.94, h * 0.66);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(10, 20, 28, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.68);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.46, w, h * 0.68);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Lush Perspective Emerald Pitch Foreground with Glowing Chalk Lines
+    var pitchTop = h * 0.68;
+    var pitchGrad = ctx.createLinearGradient(0, pitchTop, 0, h);
+    pitchGrad.addColorStop(0, '#14533C');
+    pitchGrad.addColorStop(0.5, '#1D7352');
+    pitchGrad.addColorStop(1, '#0F3E2D');
+    ctx.fillStyle = pitchGrad;
+    ctx.fillRect(0, pitchTop, w, h - pitchTop);
+
+    // Perspective mowed turf stripes
+    ctx.strokeStyle = 'rgba(167, 243, 208, 0.16)';
+    ctx.lineWidth = 1.2;
+    for (var i = -5; i <= 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + i * (w * 0.06), pitchTop);
+      ctx.lineTo(w * 0.5 + i * (w * 0.14), h);
+      ctx.stroke();
+    }
+
+    // Center circle & halfway line
+    ctx.strokeStyle = 'rgba(255, 244, 210, 0.42)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, pitchTop + 2);
+    ctx.lineTo(w, pitchTop + 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, pitchTop + (h - pitchTop) * 0.45, w * 0.14, (h - pitchTop) * 0.28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 5. Floating Luminous Embers & Magical RPG Sparks
+    this.motes.forEach(function (m) {
+      var my = ((m.y + t * m.vy) % 1 + 1) % 1;
+      var mx = ((m.x + t * m.vx) % 1 + 1) % 1;
+      var a = 0.35 + 0.45 * Math.sin(t * 2.6 + m.phase);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = m.hue;
+      ctx.beginPath();
+      ctx.arc(mx * w, my * h, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  };
+
+  M.HomeHeroRenderer = HomeHeroRenderer;
 })(window.Meadowline);

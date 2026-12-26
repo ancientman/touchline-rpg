@@ -63,6 +63,7 @@ window.Meadowline = window.Meadowline || {};
     this.managerPerks = Array.isArray(managerPerks) ? managerPerks.slice() : [];
 
     this.weather = M.WEATHER_TYPES[opts.weatherId] || M.WEATHER_TYPES.clear;
+    this.difficulty = (M.DIFFICULTIES && M.DIFFICULTIES[opts.difficulty]) || (M.DIFFICULTIES ? M.DIFFICULTIES.balanced : { oppRatingDelta: -3, homeAttrMult: 1.04, drainMult: 0.85, injuryMult: 0.78, xpMult: 1.05, homeConvMult: 1.14, awayConvMult: 1.06 });
     this.setPiece = opts.setPiece || { routine: 'near-post', takerId: null };
     this.chemistryMap = opts.chemistryMap || {};
     this.isCupMatch = !!opts.isCupMatch;
@@ -119,7 +120,7 @@ window.Meadowline = window.Meadowline || {};
     this.homeOnPitch = starters;
     this.homeBench = bench;
     this.homeSubbedOff = [];
-    this.awayOnPitch = M.buildOpponentSquad(opponent);
+    this.awayOnPitch = M.buildOpponentSquad(opponent, opts.difficulty || 'balanced');
 
     this.minute = 0;
     this.finished = false;
@@ -269,6 +270,9 @@ window.Meadowline = window.Meadowline || {};
     if (isHome && attr === 'composure' && this.hasPerk('squad-harmony')) baseVal += 4;
 
     var val = baseVal * fitnessScale * posFit;
+    if (isHome && this.difficulty && this.difficulty.homeAttrMult) {
+      val *= this.difficulty.homeAttrMult;
+    }
 
     if (isHome && (attr === 'passing' || attr === 'composure')) {
       val *= (1 + this.getChemistryBonus(player));
@@ -682,7 +686,7 @@ window.Meadowline = window.Meadowline || {};
         var redZonePerk = self.hasPerk('redzone-shield') ? 0.85 : 1.0;
         injProb = (0.0005 + Math.pow(deficit, 2.2) * 0.052) * physFactor * proneFactor * ironmanMult * redZonePerk * paceTalkShield;
       }
-      injProb *= (extraMult || 1.0);
+      injProb *= (extraMult || 1.0) * (self.difficulty ? self.difficulty.injuryMult : 0.78);
       if (Math.random() < injProb) {
         p.injured = true;
         p.injuredWeeks = 1 + (Math.random() < 0.35 ? 1 : 0);
@@ -713,7 +717,7 @@ window.Meadowline = window.Meadowline || {};
       var engineMult = hasTrait(p, 'engine') ? 0.78 : 1.0;
       var roleDrain = (tRole === 'box-to-box' || tRole === 'pressing-fwd') ? 1.06 : 1.0;
 
-      var drain = posMult * tacticEffort * oppWear * stamResist * engineMult * roleDrain * talkDrain * self.weather.drainMult;
+      var drain = posMult * tacticEffort * oppWear * stamResist * engineMult * roleDrain * talkDrain * self.weather.drainMult * (self.difficulty ? self.difficulty.drainMult : 0.85);
       p.fitness = clamp(p.fitness - drain, 12, 100);
 
       if (p.fitness < 55 && !p.fatigueWarned && !p.injured) {
@@ -723,12 +727,13 @@ window.Meadowline = window.Meadowline || {};
       checkInjury(p, 1.0);
     });
 
+    var homePhysWear = 0.90 + (this.getTeamRatings('home').physicality / 100) * 0.24;
     this.awayOnPitch.forEach(function (p) {
-      var posMult = p.pos === 'GK' ? 0.14 : p.pos === 'DEF' ? 0.34 : p.pos === 'MID' ? 0.45 : 0.41;
-      var tacticEffort = 0.68 + (self.awayTactics.pressing / 100) * 0.44 + (self.awayTactics.tempo / 100) * 0.25;
-      var stamResist = 1.25 - (p.stamina / 100) * 0.48;
-      var gegenLate = (self.opponent.aiArchetype === 'Gegenpresser' && self.minute > 65) ? 1.18 : 1.0;
-      p.fitness = clamp(p.fitness - posMult * tacticEffort * stamResist * self.weather.drainMult * gegenLate, 18, 100);
+      var posMult = p.pos === 'GK' ? 0.14 : p.pos === 'DEF' ? 0.36 : p.pos === 'MID' ? 0.47 : 0.43;
+      var tacticEffort = 0.68 + (self.awayTactics.pressing / 100) * 0.46 + (self.awayTactics.tempo / 100) * 0.26;
+      var stamResist = 1.26 - (p.stamina / 100) * 0.48;
+      var gegenLate = (self.opponent.aiArchetype === 'Gegenpresser' && self.minute > 65) ? 1.20 : 1.0;
+      p.fitness = clamp(p.fitness - posMult * tacticEffort * homePhysWear * stamResist * self.weather.drainMult * gegenLate, 18, 100);
     });
 
     // 2. Two kinematic micro-phases per minute (DRIBBLE / PASS / TACKLE / INTERCEPTION / SHOT / BLOCK)
@@ -1258,7 +1263,10 @@ window.Meadowline = window.Meadowline || {};
 
         if (Math.random() < onTargetProb) {
           this.stats.shotsOnTarget[attSide] += 1;
-          var goalProb = clamp(xg * 1.10 * (this.weather.id === 'light-rain' ? 1.04 : 1.0), 0.04, 0.65);
+          var convMult = attSide === 'home'
+            ? (this.difficulty ? this.difficulty.homeConvMult : 1.14)
+            : (this.difficulty ? this.difficulty.awayConvMult : 1.06);
+          var goalProb = clamp(xg * convMult * (this.weather.id === 'light-rain' ? 1.04 : 1.0), 0.04, 0.68);
           if (Math.random() < goalProb) {
             this.score[attSide] += 1;
             minuteGoalSide = attSide;
@@ -1360,6 +1368,7 @@ window.Meadowline = window.Meadowline || {};
     var drew = this.score.home === this.score.away;
     var cleanSheet = this.score.away === 0;
     var youthXpPerk = this.hasPerk('youth-xp');
+    var xpScale = (this.difficulty && this.difficulty.xpMult) ? this.difficulty.xpMult : 1.05;
 
     var results = [];
     var motm = null;
@@ -1387,11 +1396,11 @@ window.Meadowline = window.Meadowline || {};
       if (st.passAttempts >= 4) rating += (st.passes / st.passAttempts - 0.75) * 1.2;
       rating = clamp(Math.round(rating * 10) / 10, 5.0, 9.8);
 
-      var xpGained = Math.round(
-        22 + st.minutes * 0.48 + Math.max(0, rating - 5.8) * 18 +
-        st.goals * 18 + st.assists * 12 + st.saves * 6 + (won ? 14 : 6)
-      );
-      if (youthXpPerk && p.level <= 3) xpGained = Math.round(xpGained * 1.10);
+      var xpGained = Math.round((
+        34 + st.minutes * 0.62 + Math.max(0, rating - 5.6) * 22 +
+        st.goals * 22 + st.assists * 15 + st.saves * 8 + (won ? 20 : drew ? 14 : 10)
+      ) * xpScale);
+      if (youthXpPerk && p.level <= 3) xpGained = Math.round(xpGained * 1.12);
 
       var newXp = p.xp + xpGained;
       var newLevel = p.level;
@@ -1401,7 +1410,7 @@ window.Meadowline = window.Meadowline || {};
       while (newXp >= newXpToNext) {
         newXp -= newXpToNext;
         newLevel += 1;
-        newXpToNext = Math.round(newXpToNext * 1.18);
+        newXpToNext = Math.round(newXpToNext * 1.12);
         levelsGained += 1;
       }
 
@@ -1419,7 +1428,8 @@ window.Meadowline = window.Meadowline || {};
       results.push(entry);
     });
 
-    var managerXpGained = (won ? 50 : drew ? 30 : 20) + (cleanSheet ? 10 : 0) + (this.stats.injuries.home === 0 ? 5 : 0);
+    var xpScaleMgr = (this.difficulty && this.difficulty.xpMult) ? this.difficulty.xpMult : 1.05;
+    var managerXpGained = Math.round(((won ? 68 : drew ? 42 : 28) + (cleanSheet ? 14 : 0) + (this.stats.injuries.home === 0 ? 8 : 0)) * xpScaleMgr);
     return { results: results, motm: motm, managerXpGained: managerXpGained };
   };
 

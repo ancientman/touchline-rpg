@@ -3,7 +3,7 @@
    Network-first with seamless offline cache fallback
    ========================================================================== */
 
-const CACHE_NAME = 'touchline-rpg-pwa-v25';
+const CACHE_NAME = 'touchline-rpg-pwa-v37';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const CORE_ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
+  './assets/portraits-1.jpg',
+  './assets/portraits-2.jpg',
   './js/data.js',
   './js/audio.js',
   './js/engine.js',
